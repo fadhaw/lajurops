@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On-Call mockup</title>
+<!-- A mockup, not the app. People and tasks are invented demo data, the
+     rotation follows docs/design/oncall.md. "Now" is fixed at Monday, Dec 14, 2026, 09:20. Nothing is saved. -->
+<style>
+/* The app's own look (slate, blue, violet for hourly tasks, sky for daily ones). On-call adds three team
+   colours. A filled number is called first, a tinted one second, an outlined one third. Amber means a clash. */
+:root {
+  --ink: #0f172a; --text: #334155; --soft: #5b6b82; --line: #e2e8f0; --edge: #cbd5e1; --ground: #f8fafc; --blue: #2563eb;
+  --ops: #2563eb; --app: #a21caf; --data: #008069; --any: #475569; --warn: #9a4a06; --warn-bg: #fffbeb; --warn-line: #f59e0b; --now: #ef4444;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 14px/1.43 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--ground); font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; } h1 { font-size: 18px; font-weight: 600; line-height: 1.4; } h2 { font-size: 14px; font-weight: 600; }
+button, select, input { font: inherit; color: inherit; } button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.s { font-size: 12px; } .soft { color: var(--soft); } .b { font-weight: 600; } .warn { color: var(--warn); } .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; } .push { margin-left: auto; } .wrap { flex-wrap: wrap; } .block { display: block; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 6px; background: #fff; color: var(--text); font-weight: 500; white-space: nowrap; } .btn:hover { background: var(--ground); } .btn.main { background: var(--blue); border-color: var(--blue); color: #fff; } .btn.main:hover { background: #1d4ed8; } .btn.ghost { border-color: transparent; background: none; padding-inline: 8px; } .btn.ghost:hover { background: #f1f5f9; } .btn.xs { padding: 2px 8px; font-size: 12px; } .btn:disabled { opacity: .5; cursor: default; }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; background: #fff; } .seg button { padding: 4px 12px; color: #475569; white-space: nowrap; } .seg button:hover { background: var(--ground); } .seg [aria-pressed=true], .seg [aria-pressed=true]:hover { background: #1e293b; color: #fff; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; } svg.i { width: 16px; height: 16px; flex: none; } .sel { border: 1px solid var(--edge); border-radius: 6px; background: #fff; padding: 5px 8px; }
+.OPS { --c: var(--ops); } .APP { --c: var(--app); } .DATA { --c: var(--data); } .any { --c: var(--any); }
+.p1 { background: var(--c); color: #fff; } .p2, .p4 { background: color-mix(in srgb, var(--c) 20%, #fff); color: var(--ink); } .p3, .p5 { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--c); }
+.chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 12px; font-weight: 700; flex: none; line-height: 1; } .chip.xs { width: 16px; height: 16px; border-radius: 4px; font-size: 11px; } .chip.lg { width: 38px; height: 38px; border-radius: 8px; font-size: 18px; }
+.tri { width: 13px; height: 13px; flex: none; color: var(--warn); vertical-align: -2px; }
+
+/* the bar around the app, not part of the design */
+.mock { position: sticky; top: 0; z-index: 40; background: #e2e8f0; border-bottom: 1px solid var(--edge); padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; } .mock nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; } .mock nav span { margin-right: 6px; color: #475569; } .mock nav button { padding: 4px 10px; border-radius: 6px; } .mock nav button:hover { background: #cbd5e1; } .mock nav [aria-current=page] { background: #fff; font-weight: 600; box-shadow: 0 0 0 1px var(--edge); }
+.why { background: #e2e8f0; border-bottom: 1px solid var(--edge); padding: 2px 16px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; color: var(--text); } .why p { max-width: 125ch; text-wrap: pretty; }
+.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+
+/* the app's menu and page header */
+.side { position: sticky; top: 50px; height: calc(100vh - 50px); display: flex; flex-direction: column; background: #0f172a; color: #cbd5e1; } .side button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: 6px; color: #cbd5e1; } .side button:hover { background: #1e293b; color: #fff; } .side [aria-current=page] { background: #334155 !important; color: #fff; } .side nav { flex: 1; padding: 0 8px; display: grid; gap: 4px; align-content: start; overflow-y: auto; }
+.side .find { margin: 0 8px 8px; width: auto; border: 1px solid #334155; background: #1e293b; color: #94a3b8; } .side .cap { padding: 20px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #94a3b8; } .side .me { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #1e293b; } .new { margin-left: auto; padding: 0 6px; border-radius: 9px; background: #0ea5e9; color: #0f172a; font-size: 11px; font-weight: 600; }
+.ph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 59px; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); } .body { padding: 20px 24px 32px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.tabs { display: flex; padding: 2px; border: 1px solid var(--edge); border-radius: 6px; background: var(--ground); } .tabs > span, .tabs button { display: flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 4px; color: #475569; } .tabs [aria-current] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px #0002; }
+
+/* Schedule */
+.turns { width: 100%; border-collapse: collapse; table-layout: fixed; } .turns th, .turns td { text-align: left; vertical-align: top; padding: 0; font-weight: 400; } .turns col.d { width: 176px; } .turns col.five { width: 142px; } .turns .rh th { padding: 12px 14px 7px; border-bottom: 2px solid var(--c, var(--edge)); font-size: 12px; color: var(--c, var(--text)); vertical-align: bottom; } .turns .rh th:first-child { font-size: 14px; color: var(--ink); vertical-align: top; padding-left: 10px; } .turns .rh button { display: flex; align-items: center; gap: 4px; } .turns .rh button:hover .b { text-decoration: underline; } .turns .rh [aria-expanded=true] svg { transform: rotate(90deg); } .turns .rh th:first-child .s { padding-left: 20px; } .turns .rh.shut { background: var(--ground); } .turns .rh.shut th { border-bottom: 1px solid var(--line); color: var(--soft); }  .turns .rh.shut th:first-child { color: var(--ink); } .turns tbody + tbody .rh:not(.shut) th { padding-top: 16px; }
+.turns tr.t > * { border-bottom: 1px solid var(--line); } .turns tr.t > th { padding: 7px 10px 7px 30px; white-space: nowrap; } .turns tr.t > td { height: 1px; } .turns tr.now > * { background: #eff6ff; } .turns tr.now .soft { color: #475569; } .turns tr.past { color: var(--soft); } .turns tr.now > th { box-shadow: inset 3px 0 var(--blue); }
+.who { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; padding: 7px 14px; min-height: 34px; } button.who:hover { background: #f1f5f9; } .who[aria-expanded=true] { box-shadow: inset 0 0 0 2px var(--blue); background: #fff; } .who .you, .you { font-weight: 700; } .turns tr.t > td.mine { background: #dbeafe; } .who .changed { border-bottom: 2px dashed var(--ink); } .who .x { display: flex; gap: 5px; align-items: baseline; margin-top: 2px; font-size: 12px; color: var(--warn); } .who .x svg { position: relative; top: 2px; }
+.turns .open > td { padding: 14px 14px 16px 30px; background: #f1f5f9; border-bottom: 1px solid var(--line); }
+/* handing over days: the same grid wherever a turn is changed */
+.swap { display: grid; grid-template-columns: minmax(112px, .9fr) repeat(var(--n), minmax(0, 1fr)) 210px; gap: 4px 6px; max-width: 900px; } .swap .sw { padding: 4px 0 0 6px; min-width: 0; } .swap .sw .s { line-height: 1.3; margin-top: 2px; } .swap .h { padding: 2px 4px; font-size: 12px; font-weight: 600; } .swap .nm { padding: 9px 4px; } .swap .c { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 3px 10px; border-radius: 6px; font-size: 13px; line-height: 1.25; min-width: 0; } .swap button.c { background: #fff; border: 1px solid var(--edge); color: var(--soft); } .swap button.c:hover { border-color: var(--blue); background: #eff6ff; color: var(--ink); } .swap button.c.hit { color: var(--warn); border-color: #fcd34d; background: var(--warn-bg); } .swap .c.off { background: #e2e8f0; color: var(--soft); } .swap .on { background: var(--c); color: #fff; box-shadow: none; font-weight: 600; } .swap .on svg { color: #fff; } .swap .on.changed { outline: 2px dashed var(--ink); outline-offset: 1px; }
+.brief { display: none; }
+.save { position: sticky; bottom: 12px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: #0f172a; color: #fff; border-radius: 8px; box-shadow: 0 6px 20px #0f172a40; } .save .btn:not(.main) { background: #1e293b; border-color: #475569; color: #fff; } .save .btn:not(.main):hover { background: #334155; }
+
+/* People */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 16px; align-items: start; } .grid { overflow-x: auto; padding: 10px 14px 14px; } .grid .in { min-width: 800px; position: relative; } .grid .in > * { position: relative; z-index: 1; } .grid .in > .under { position: absolute; inset: 0; z-index: 0; } .grid .in > .over-all { position: absolute; inset: 36px 0 0; z-index: 3; pointer-events: none; }
+.ln { display: grid; grid-template-columns: 136px minmax(0, 1fr) 60px; align-items: center; } .track { position: relative; height: 40px; border-bottom: 1px solid var(--line); } .ln.sec { margin-top: 14px; font-weight: 600; font-size: 13px; } .ln .sum { font-size: 12px; text-align: right; color: var(--soft); } .abs { position: absolute; } .dh { text-align: center; font-size: 12px; color: var(--soft); line-height: 1.25; } .dh.we { color: var(--text); font-weight: 600; } .dh.now { color: #1d4ed8; font-weight: 700; }
+.we-bg { position: absolute; top: 0; bottom: 0; background: #f1f5f9; } .nowline { position: absolute; width: 2px; background: var(--now); top: 0; bottom: 0; } .nowline::before { content: ''; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--now); }
+.duty { position: absolute; top: 4px; height: 21px; display: flex; align-items: center; font-size: 12px; font-weight: 700; padding-left: 8px; } .duty.f { border-top-left-radius: 6px; border-bottom-left-radius: 6px; } .duty.e { border-top-right-radius: 6px; border-bottom-right-radius: 6px; } .duty.can { cursor: grab; touch-action: none; } .duty.past { opacity: .45; } .duty.draft { outline: 2px dashed var(--ink); outline-offset: 1px; z-index: 3; } .duty.moving { opacity: .4; } .gave { position: absolute; top: 4px; height: 21px; border: 1.5px dashed #94a3b8; border-radius: 5px; }
+.duty.p3:not(.f):not(.e) { box-shadow: inset 0 1.5px var(--c), inset 0 -1.5px var(--c); } .duty.p3.f:not(.e) { box-shadow: inset 1.5px 0 var(--c), inset 0 1.5px var(--c), inset 0 -1.5px var(--c); } .duty.p3.e:not(.f) { box-shadow: inset -1.5px 0 var(--c), inset 0 1.5px var(--c), inset 0 -1.5px var(--c); }
+.job { position: absolute; bottom: 4px; height: 7px; border-radius: 2px; min-width: 4px; background: #c4b5fd; z-index: 2; } .job.hot { background: #7c3aed; } .job.hit { background: #d97706; height: 9px; bottom: 3px; min-width: 8px; }
+.dragging .ln.person:not(.ok) { opacity: .35; } .dragging .ln.ok .track { background: color-mix(in srgb, var(--c) 8%, transparent); } .dragging .ln.over .track { background: color-mix(in srgb, var(--c) 24%, transparent); } .float { position: fixed; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 6px; font-weight: 700; transform: translate(-30%, -50%); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--soft); align-items: center; } .key span { display: inline-flex; align-items: center; gap: 6px; } .key i { font-style: normal; } .key .job { position: static; display: inline-block; width: 12px; }
+.list li { border-top: 1px solid var(--line); } .list li > * { display: block; width: 100%; padding: 8px 12px; } .list button:hover { background: var(--ground); } .flash { animation: flash 1.4s ease-out; } @keyframes flash { 0%, 60% { background: #fef3c7; } }
+
+/* Clashes */
+.clashes > li { display: grid; grid-template-columns: 160px minmax(0, 1.1fr) minmax(0, 1.5fr); gap: 4px 20px; padding: 11px 16px; border-top: 1px solid var(--line); } .clashes > li:first-child { border-top: 0; } .clashes .done { background: var(--ground); } .task { display: flex; align-items: baseline; gap: 6px; width: 100%; margin-top: 2px; font-size: 13px; } .task svg { position: relative; top: 2px; } .task:hover .cut { text-decoration: underline; } .ok { color: #047857; font-weight: 500; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; } .quick > span { flex-basis: 100%; } .link { color: #1d4ed8; padding: 2px 4px; } .link:hover { text-decoration: underline; } .tiny { width: 12px; height: 12px; flex: none; vertical-align: -1px; } .btn.good { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; } .btn.good:hover { background: #dbeafe; }
+.badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; text-align: center; }
+
+/* Month */
+.mhead { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; font-weight: 500; color: var(--soft); } .mhead div { padding: 6px 0; }
+.ow { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); padding-bottom: 7px; row-gap: 3px; } .ow:last-child { border-bottom: 0; } .ow .day { grid-row: 1 / span 6; border-left: 1px solid var(--line); margin-bottom: -7px; } .ow .day:first-child { border-left: 0; } .ow .day:hover { background: var(--ground); } .ow .day.out { background: #f8fafc; } .ow .day[aria-pressed=true] { background: #eff6ff; box-shadow: inset 0 0 0 2px var(--blue); } .ow .num { grid-row: 1; justify-self: end; margin: 4px 6px 1px; pointer-events: none; } .num { display: flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; font-size: 12px; color: var(--text); } .num.today { background: var(--blue); color: #fff; font-weight: 600; } .num.out { color: var(--soft); }
+.rib { margin: 0 4px; padding: 0 7px; height: 21px; border-radius: 5px; font-size: 12px; display: flex; gap: 6px; align-items: center; pointer-events: none; z-index: 1; min-width: 0; } .rib.l { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; } .rib.r { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; } .rib.me { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; } .rib.dim { opacity: .25; } .rib.p1 .tri { color: #fde68a; } .rib.draft { outline: 2px dashed var(--ink); outline-offset: 0; }
+.pane { position: sticky; top: 60px; } .pane .ol > li { padding: 9px 12px; border-top: 1px solid var(--line); }
+
+/* the calendar */
+.cal { display: flex; gap: 12px; align-items: stretch; } .cal > .card { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; } .cal .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .cal .bar h2 { margin: 0 auto; font-size: 18px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; color: #475569; } .switch i { position: relative; width: 30px; height: 18px; border-radius: 9px; background: var(--edge); } .switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; } .switch[aria-checked=true] i { background: var(--blue); } .switch[aria-checked=true] i::after { left: 14px; }
+.tg { height: max(460px, calc(100vh - 300px)); overflow-y: auto; scrollbar-gutter: stable; } .tg .top { position: sticky; top: 0; z-index: 10; background: #fff; } .gr { display: grid; grid-template-columns: 58px minmax(0, 1fr); } .gr > .lab { padding: 4px 8px 0 0; text-align: right; font-size: 11px; color: var(--soft); } .rel { position: relative; }
+.dn { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .dn div { padding: 6px 0; text-align: center; border-left: 1px solid var(--line); color: var(--text); } .dn .now { color: #1d4ed8; font-weight: 600; } .colb { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); } .colb.now { background: #eff6ff80; }
+.ev { position: absolute; border-radius: 4px; padding: 0 6px; font-size: 11px; line-height: 19px; color: #fff; z-index: 2; } .ev:hover { filter: brightness(.95); } .ev.daily { background: #0ea5e9; } .ev.hourly { background: #8b5cf6; } .ev.timed { padding: 2px 4px; line-height: 1.25; overflow: hidden; } .ev.timed.hit { box-shadow: inset 0 0 0 2px #fbbf24; } .ev .oc { position: absolute; inset: auto 0 0; padding: 1px 6px; background: #fbbf24; color: #451a03; font-weight: 600; } .ev.more { background: #f1f5f9; color: var(--text); box-shadow: inset 0 0 0 1px var(--edge); } .ev.dot { color: var(--text); } .ev.dot:hover { background: #f1f5f9; } .ev.dot::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: #8b5cf6; } .ev.dot.hit::before { background: #d97706; box-shadow: 0 0 0 2px #fde68a; } .more-n { position: absolute; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 500; color: #475569; z-index: 2; } .more-n:hover { background: var(--line); }
+.oc-row { position: relative; display: grid; padding: 3px 0; } .oc-seg { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 10px; min-height: 25px; margin: 0 2px; padding: 3px 7px; border-radius: 5px; background: #f1f5f9; box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; overflow: hidden; } .oc-seg:hover { box-shadow: inset 0 0 0 1px #94a3b8; } .oc-seg > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.oc-run { position: absolute; display: flex; align-items: center; gap: 6px; padding: 0 7px; border-radius: 4px; font-size: 11px; height: 17px; z-index: 2; } .oc-run.p1 .tri { color: #fde68a; }
+.hours { position: relative; height: 1152px; } .hours .hr { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; color: var(--soft); } .hcol { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); cursor: cell; background-image: repeating-linear-gradient(to bottom, #e2e8f0 0 1px, transparent 1px 24px, #f1f5f9 24px 25px, transparent 25px 48px); } .hcol.now { background-color: #eff6ff66; } .nowh { position: absolute; left: 0; right: 0; height: 2px; background: var(--now); z-index: 4; pointer-events: none; }
+.cw { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); } .cw:last-child { border-bottom: 0; } .cw .cell { border-left: 1px solid var(--line); } .cw .cell:first-child { border-left: 0; } .cw .cell.out { background: #f8fafc; } .cw .num { position: absolute; top: 3px; z-index: 3; } .head-band { position: absolute; top: 2px; height: 21px; display: flex; align-items: center; gap: 5px; padding: 0 6px 0 4px; font-size: 12px; border-radius: 4px; background: color-mix(in srgb, var(--c) 13%, #fff); z-index: 1; } .head-band:hover { background: color-mix(in srgb, var(--c) 22%, #fff); } .head-band .nm { max-width: 110px; } .head-band.l { border-top-left-radius: 0; border-bottom-left-radius: 0; } .head-band.r { border-top-right-radius: 0; border-bottom-right-radius: 0; } .head-band.mine { background: #bfdbfe; font-weight: 600; }
+.ag { max-height: max(460px, calc(100vh - 300px)); overflow-y: auto; } .ag h3 { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; padding: 6px 12px; border-block: 1px solid var(--line); background: var(--ground); font-size: 14px; font-weight: 600; } .ag section:first-child h3 { border-top: 0; } .ag h3.now { color: #1d4ed8; } .ag .oc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; width: 100%; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; } .ag .oc-line:hover { background: var(--ground); } .ag .oc-line > .t, .ag .tr .t { width: 96px; flex: none; font-size: 12px; color: var(--soft); } .ag .oc-line > span { display: inline-flex; align-items: center; gap: 6px; } .ag .tr { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-bottom: 1px solid #f1f5f9; } .ag .tr:hover { background: var(--ground); } .ag .tr i { width: 10px; height: 10px; border-radius: 50%; flex: none; } .tag { padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #fef3c7; color: #92400e; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; } .st { padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #475569; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.cal > .gp { width: 320px; flex: none; align-self: stretch; overflow: auto; } .gp header { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-bottom: 1px solid var(--line); } .gp .x { margin-left: auto; padding: 2px 7px; border-radius: 4px; color: var(--soft); } .gp .x:hover { background: #f1f5f9; }
+dialog { width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 12px; padding: 18px 20px; box-shadow: 0 20px 50px #0f172a59; color: var(--ink); } dialog::backdrop { background: #0f172a66; } dialog label { display: grid; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text); } dialog input, dialog select { width: 100%; border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px; font-size: 14px; background: #fff; } .note { padding: 9px 12px; border-radius: 6px; background: var(--warn-bg); box-shadow: inset 0 0 0 1px #fcd34d; color: #78350f; font-size: 13px; } .note.ok { background: var(--ground); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+.gp .tip { display: grid; gap: 2px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--warn-bg); color: #78350f; }
+
+/* Plan rotation */
+#plan { width: min(1040px, calc(100vw - 24px)); max-height: calc(100vh - 24px); } #plan form { display: grid; gap: 16px; } #plan .pf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#plan .pl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } #plan .pl h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--c); } #plan .pl li { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid #f1f5f9; } #plan .pl label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; font-weight: 400; color: var(--ink); } #plan .pl input { width: 15px; height: 15px; flex: none; margin: 0; accent-color: var(--blue); } #plan .pl li.out label { color: var(--soft); text-decoration: line-through; } #plan .pl li button { padding: 4px; border-radius: 4px; color: #64748b; line-height: 0; } #plan .pl li button:hover { background: #f1f5f9; color: var(--ink); } #plan .pl li button:disabled { opacity: .25; cursor: default; } #plan .pl li svg { width: 14px; height: 14px; }
+#plan .pr { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px 28px; padding: 12px 14px; border-radius: 8px; background: #f1f5f9; } #plan .rounds li { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 10px; padding-top: 5px; } .dotc { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 3px; background: var(--c); } #plan .facts { display: grid; gap: 5px; align-content: start; } #plan .btn.xs { justify-self: start; }
+#plan .all { max-height: 250px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; } #plan .all li { display: grid; grid-template-columns: 118px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 5px 12px; border-top: 1px solid #f1f5f9; } #plan .all li:first-child { border: 0; } #plan .pe { position: sticky; bottom: -18px; justify-content: flex-end; margin: 0 -20px -18px; padding: 12px 20px; background: #fff; border-top: 1px solid var(--line); }
+.toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: #0f172a; color: #fff; z-index: 70; box-shadow: 0 6px 20px #0f172a40; }
+
+@media (max-width: 1180px) { .two { grid-template-columns: minmax(0, 1fr); } .pane { position: static; } .cal { flex-direction: column; } .cal > .gp { width: auto; } }
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); } .side { display: none; } .mock { position: static; } .ph { padding: 10px 16px; } .body { padding: 14px 12px 28px; }
+  .turns, .turns tbody { display: block; } .turns colgroup { display: none; } .turns tr { display: grid; grid-template-columns: 1fr 1fr; } .turns tr > th:first-child { grid-column: 1 / -1; } .turns .rh th { padding: 8px 12px 5px; } .turns .rh th:first-child { padding-top: 18px; border: 0; } .turns tr.t > * { border: 0; } .turns tr.t > td { height: auto; } .why .row { flex-wrap: wrap; margin: 0; } .why .seg button { padding: 4px 8px; } .turns tr.t { border-bottom: 1px solid var(--line); padding-bottom: 4px; } .turns tr.t > th { padding: 10px 12px 2px; } .turns .rh.shut th:not(:first-child) { display: none; } .who { min-height: 0; padding: 5px 12px; } .who::before { content: attr(data-pic); color: var(--soft); font-size: 12px; } .turns .open { display: block; } .turns .open > td { display: block; padding: 12px; }
+  .swap { grid-template-columns: 64px repeat(var(--n), minmax(0, 1fr)); gap: 3px; } .swap .c { padding: 2px 6px; font-size: 12px; justify-content: center; text-align: center; } .swap .full, .swap .h:nth-of-type(5) { display: none; } .swap .brief { display: inline; } .swap .sw { grid-column: 2 / -1; padding: 0 0 8px; } .swap .sw:empty { display: none; }
+  #plan .pf { grid-template-columns: minmax(0, 1fr); } #plan .pl { grid-template-columns: repeat(2, minmax(0, 1fr)); } #plan .pl h2 { display: block; } #plan .pl h2 span { display: block; } #plan .pr { grid-template-columns: minmax(0, 1fr); } #plan .rounds li { grid-template-columns: 96px minmax(0, 1fr) auto; } #plan .all li { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 6px; } #plan .all li > .b { grid-column: 1 / -1; }
+  .clashes > li { grid-template-columns: minmax(0, 1fr); } .tabs button { padding: 3px 9px; }
+  .ow .rib { padding: 0 4px; gap: 3px; margin-inline: 1px; } .ow .rib .chip { display: none; } .seg button { padding: 4px 9px; } .cal .scroll { overflow-x: auto; } .cal .scroll > * { min-width: 760px; } .cal .scroll > .ag { min-width: 0; } .ag .tr { flex-wrap: wrap; gap: 4px 10px; }
+}
+@media print { @page { size: A4 landscape; margin: 10mm; } .mock, .why, .side, .ph .btn, .bar, .key + .save, .pane, .toast, .save { display: none !important; } body { background: #fff; } .app, .two { display: block; } .ph { border: 0; padding: 0 0 8px; min-height: 0; } .body { padding: 0; zoom: .88; } .ow .day[aria-pressed=true] { background: none; box-shadow: none; } .rib.me { outline: 0; font-weight: 400; } .num.today { background: none; color: inherit; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; background: #fef3c7; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// --- demo data ---
+const NAMES = {
+  alice: 'Alice Anderson', omar: 'Omar Haddad', maya: 'Maya Chen', rina: 'Rina Hartono',
+  bob: 'Bob Brown', dimas: 'Dimas Pratama', hana: 'Hana Suzuki', yusuf: 'Yusuf Demir', sari: 'Sari Wijaya', ingrid: 'Ingrid Olsen', rafael: 'Rafael Costa', mei: 'Mei Lin', tomas: 'Tomas Novak', fajar: 'Fajar Hidayat',
+  leo: 'Leo Martins', nina: 'Nina Kowalski', priya: 'Priya Nair', arif: 'Arif Nugroho', ayu: 'Ayu Permata', daniel: 'Daniel Park', kenji: 'Kenji Mori', fatima: 'Fatima Zahra', jonas: 'Jonas Berg', chloe: 'Chloe Dubois', putri: 'Putri Maharani',
+  lukas: 'Lukas Weber', dewi: 'Dewi Lestari', amir: 'Amir Rahman', elena: 'Elena Petrova', bayu: 'Bayu Nugraha', samuel: 'Samuel Osei', intan: 'Intan Puspita', marta: 'Marta Ricci', sofia: 'Sofia Almeida', victor: 'Victor Chan',
+}
+const TEAMS = { OPS: 'Platform Operations', APP: 'Product Engineering', DATA: 'Data & Reporting' }
+const POOLS = { OPS: ['bob', 'dimas', 'hana', 'yusuf', 'sari', 'ingrid', 'rafael', 'mei', 'tomas', 'fajar'], APP: ['leo', 'nina', 'priya', 'arif', 'ayu', 'daniel', 'kenji', 'fatima', 'jonas', 'chloe', 'putri'], DATA: ['lukas', 'dewi', 'amir', 'elena', 'bayu', 'samuel', 'intan', 'marta', 'sofia', 'victor'] }
+const PIC4 = ['omar', 'maya', 'rina'], PIC5 = 'alice', ADMINS = [PIC5, ...PIC4]
+const TODAY = '2026-12-14', NOW = '2026-12-14T09:20', START = '2026-12-07', LENGTH = 3
+const TASKS = [
+  {"k":"APP-6","ws":"APP","type":"daily","st":"in_progress","pri":"high","title":"Single sign-on for business accounts","from":"2026-11-30T00:00","to":"2026-12-18T00:00","who":["leo"],"env":"Dev"},
+  {"k":"OPS-61","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Investigate noisy disk alerts","from":"2026-11-30T00:00","to":"2026-12-03T00:00","who":["bob"],"env":null},
+  {"k":"OPS-7","ws":"OPS","type":"daily","st":"in_progress","pri":"high","title":"Centralise logs and metrics","from":"2026-11-30T00:00","to":"2026-12-12T00:00","who":["omar"],"env":"Staging"},
+  {"k":"APP-49","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Prepare the roadmap for next quarter","from":"2026-12-07T00:00","to":"2026-12-23T00:00","who":["alice","maya"],"env":null},
+  {"k":"APP-8","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"End-to-end tests for billing","from":"2026-12-07T00:00","to":"2026-12-19T00:00","who":["nina"],"env":"QA"},
+  {"k":"DATA-22","ws":"DATA","type":"daily","st":"in_progress","pri":"medium","title":"Rebuild the customer table","from":"2026-12-07T00:00","to":"2027-01-02T00:00","who":["elena","victor"],"env":null},
+  {"k":"OPS-22","ws":"OPS","type":"daily","st":"in_review","pri":"medium","title":"Upgrade UAT and run the regression tests","from":"2026-12-07T00:00","to":"2026-12-16T00:00","who":["sari"],"env":"UAT"},
+  {"k":"OPS-30","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Collect evidence from system owners","from":"2026-12-07T00:00","to":"2026-12-26T00:00","who":["bob","dimas"],"env":null},
+  {"k":"OPS-8","ws":"OPS","type":"daily","st":"in_progress","pri":"high","title":"Load test the Staging cluster","from":"2026-12-07T00:00","to":"2026-12-17T00:00","who":["omar"],"env":"Staging"},
+  {"k":"DATA-4","ws":"DATA","type":"daily","st":"in_progress","pri":"medium","title":"Build the dashboard pages","from":"2026-12-08T00:00","to":"2026-12-17T00:00","who":["rina"],"env":"Draft"},
+  {"k":"OPS-29","ws":"OPS","type":"daily","st":"in_progress","pri":"high","title":"Quarterly access review","from":"2026-12-08T00:00","to":"2026-12-12T00:00","who":["alice"],"env":null},
+  {"k":"APP-9","ws":"APP","type":"daily","st":"in_review","pri":"medium","title":"Fix the layout on small screens","from":"2026-12-09T00:00","to":"2026-12-12T00:00","who":["leo"],"env":"QA"},
+  {"k":"OPS-68","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Clean up the storage array","from":"2026-12-09T00:00","to":"2026-12-18T00:00","who":["ingrid"],"env":null},
+  {"k":"APP-21","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Search across invoices","from":"2026-12-10T00:00","to":"2026-12-23T00:00","who":["daniel"],"env":"Dev"},
+  {"k":"APP-16","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Rate limits for the public API","from":"2026-12-14T00:00","to":"2026-12-25T00:00","who":["arif"],"env":"Dev"},
+  {"k":"APP-19","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Design the contract screens","from":"2026-12-14T00:00","to":"2026-12-24T00:00","who":["ayu"],"env":"Dev"},
+  {"k":"APP-28","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Regression test on older devices","from":"2026-12-14T00:00","to":"2026-12-18T00:00","who":["nina"],"env":"QA"},
+  {"k":"APP-30","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Push notifications on Android","from":"2026-12-14T00:00","to":"2026-12-23T00:00","who":["priya"],"env":"Dev"},
+  {"k":"APP-36","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Speed up the order list","from":"2026-12-14T00:00","to":"2026-12-23T00:00","who":["kenji"],"env":"Dev"},
+  {"k":"APP-38","ws":"APP","type":"daily","st":"in_progress","pri":"medium","title":"Rewrite the onboarding emails","from":"2026-12-14T00:00","to":"2026-12-19T00:00","who":["chloe"],"env":null},
+  {"k":"APP-42","ws":"APP","type":"daily","st":"in_progress","pri":"urgent","title":"Patch the retry logic and add a regression test","from":"2026-12-14T00:00","to":"2026-12-16T00:00","who":["leo"],"env":null},
+  {"k":"DATA-10","ws":"DATA","type":"daily","st":"in_progress","pri":"medium","title":"Archive data older than three years","from":"2026-12-14T00:00","to":"2026-12-26T00:00","who":["lukas","sari"],"env":null},
+  {"k":"DATA-12","ws":"DATA","type":"daily","st":"in_progress","pri":"urgent","title":"Fix duplicate rows in the customer export","from":"2026-12-14T00:00","to":"2026-12-15T00:00","who":["rina"],"env":null},
+  {"k":"DATA-16","ws":"DATA","type":"daily","st":"in_progress","pri":"medium","title":"Move the nightly imports to the new scheduler","from":"2026-12-14T00:00","to":"2026-12-31T00:00","who":["lukas"],"env":null},
+  {"k":"DATA-21","ws":"DATA","type":"daily","st":"in_progress","pri":"medium","title":"Forecast model for stock levels","from":"2026-12-14T00:00","to":"2027-01-09T00:00","who":["amir"],"env":null},
+  {"k":"DATA-24","ws":"DATA","type":"daily","st":"in_progress","pri":"medium","title":"Alerts for failed imports","from":"2026-12-14T00:00","to":"2026-12-24T00:00","who":["bayu"],"env":null},
+  {"k":"OPS-12","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Write the migration guide for service owners","from":"2026-12-14T00:00","to":"2026-12-26T00:00","who":["alice"],"env":null},
+  {"k":"OPS-54","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Set up alerts for certificate expiry","from":"2026-12-14T00:00","to":"2026-12-18T00:00","who":["hana"],"env":null},
+  {"k":"OPS-58","ws":"OPS","type":"daily","st":"in_progress","pri":"high","title":"Plan the on-call rota for next month","from":"2026-12-14T00:00","to":"2026-12-18T00:00","who":["alice"],"env":null},
+  {"k":"OPS-60","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Order laptops for new joiners","from":"2026-12-14T00:00","to":"2026-12-17T00:00","who":["bob"],"env":null},
+  {"k":"OPS-65","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Write Terraform modules for databases","from":"2026-12-14T00:00","to":"2026-12-31T00:00","who":["rafael"],"env":"Dev"},
+  {"k":"OPS-66","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Move DNS to the new provider","from":"2026-12-14T00:00","to":"2026-12-25T00:00","who":["yusuf"],"env":null},
+  {"k":"OPS-71","ws":"OPS","type":"daily","st":"in_progress","pri":"medium","title":"Prepare the server room move","from":"2026-12-14T00:00","to":"2027-01-09T00:00","who":["fajar","tomas"],"env":null},
+  {"k":"APP-67","ws":"APP","type":"hourly","st":"in_progress","pri":"medium","title":"Sprint planning","from":"2026-12-14T13:00","to":"2026-12-14T14:30","who":["arif","ayu","chloe","daniel","fatima","jonas","kenji","leo","maya","nina","priya","putri"],"env":null},
+  {"k":"APP-22","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Keyboard access in the account overview","from":"2026-12-15T00:00","to":"2026-12-19T00:00","who":["fatima"],"env":"QA"},
+  {"k":"APP-29","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Prepare app store screenshots","from":"2026-12-15T00:00","to":"2026-12-17T00:00","who":["nina"],"env":null},
+  {"k":"APP-31","ws":"APP","type":"daily","st":"todo","pri":"high","title":"Fix the crash on start-up","from":"2026-12-15T00:00","to":"2026-12-17T00:00","who":["priya"],"env":"QA"},
+  {"k":"APP-44","ws":"APP","type":"daily","st":"todo","pri":"high","title":"Refund customers who were charged twice","from":"2026-12-15T00:00","to":"2026-12-17T00:00","who":["alice"],"env":null},
+  {"k":"DATA-26","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Tidy up dashboard permissions","from":"2026-12-15T00:00","to":"2026-12-19T00:00","who":["samuel"],"env":null},
+  {"k":"DATA-28","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Survey results for HR","from":"2026-12-15T00:00","to":"2026-12-19T00:00","who":["marta"],"env":null},
+  {"k":"OPS-112","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Tell customers about the read-only period","from":"2026-12-15T00:00","to":"2026-12-17T00:00","who":["alice","omar","sari"],"env":"Production"},
+  {"k":"OPS-31","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Vulnerability scan and remediation plan","from":"2026-12-15T00:00","to":"2026-12-19T00:00","who":["dimas"],"env":null},
+  {"k":"OPS-59","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Review cloud spending","from":"2026-12-15T00:00","to":"2026-12-19T00:00","who":["alice"],"env":null},
+  {"k":"OPS-70","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Central sign-in for internal tools","from":"2026-12-15T00:00","to":"2026-12-26T00:00","who":["mei"],"env":null},
+  {"k":"OPS-93","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2026-12-15T09:00","to":"2026-12-15T12:00","who":["bob"],"env":null},
+  {"k":"APP-7","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Pair on importing SAML metadata","from":"2026-12-15T09:30","to":"2026-12-15T11:00","who":["bob","leo"],"env":"Dev"},
+  {"k":"OPS-10","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Load test: double peak traffic","from":"2026-12-15T13:00","to":"2026-12-15T15:00","who":["omar"],"env":"Staging"},
+  {"k":"APP-69","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Onboarding call: Litware","from":"2026-12-15T15:00","to":"2026-12-15T16:00","who":["maya"],"env":null},
+  {"k":"APP-10","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Translate the portal to Indonesian","from":"2026-12-16T00:00","to":"2026-12-24T00:00","who":["bob","maya"],"env":"QA"},
+  {"k":"APP-37","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Test the app on tablets","from":"2026-12-16T00:00","to":"2026-12-25T00:00","who":["putri"],"env":"QA"},
+  {"k":"DATA-13","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Request: sales report by region","from":"2026-12-16T00:00","to":"2026-12-18T00:00","who":["rina"],"env":null},
+  {"k":"DATA-29","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Agree on how long we keep data","from":"2026-12-16T00:00","to":"2026-12-26T00:00","who":["sofia"],"env":null},
+  {"k":"DATA-6","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Build the regional sales page","from":"2026-12-16T00:00","to":"2026-12-23T00:00","who":["dewi"],"env":"Draft"},
+  {"k":"OPS-73","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"List servers nobody uses","from":"2026-12-16T00:00","to":"2026-12-22T00:00","who":["fajar"],"env":null},
+  {"k":"OPS-11","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Load test: lose a node under load","from":"2026-12-16T09:30","to":"2026-12-16T11:00","who":["dimas","omar"],"env":"Staging"},
+  {"k":"OPS-23","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Rehearse the upgrade on a copy of Production","from":"2026-12-16T13:00","to":"2026-12-16T16:00","who":["omar","sari"],"env":"UAT"},
+  {"k":"APP-68","ws":"APP","type":"hourly","st":"todo","pri":"high","title":"Release 3.4","from":"2026-12-16T19:00","to":"2026-12-16T21:00","who":["arif","omar"],"env":null},
+  {"k":"APP-50","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Update the API documentation","from":"2026-12-17T00:00","to":"2026-12-22T00:00","who":["leo"],"env":null},
+  {"k":"DATA-5","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Check the numbers with finance","from":"2026-12-17T00:00","to":"2026-12-19T00:00","who":["rina"],"env":"Review"},
+  {"k":"OPS-113","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Check free disk space on every host","from":"2026-12-17T00:00","to":"2026-12-18T00:00","who":["alice","omar","sari"],"env":"Production"},
+  {"k":"OPS-76","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Work out why the nightly job that copies customer records to the reporting replica sometimes takes three hours instead of twenty minutes","from":"2026-12-17T00:00","to":"2026-12-23T00:00","who":["bob","dimas","leo","omar","sari"],"env":null},
+  {"k":"OPS-94","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2026-12-17T09:00","to":"2026-12-17T12:00","who":["bob"],"env":null},
+  {"k":"APP-47","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Interview: backend engineer","from":"2026-12-17T11:00","to":"2026-12-17T12:00","who":["leo","maya"],"env":null},
+  {"k":"APP-48","ws":"APP","type":"hourly","st":"todo","pri":"high","title":"Call with the payment provider","from":"2026-12-17T11:30","to":"2026-12-17T12:30","who":["leo"],"env":null},
+  {"k":"OPS-55","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Rotate TLS certificates","from":"2026-12-17T14:00","to":"2026-12-17T15:00","who":[],"env":null},
+  {"k":"DATA-39","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Metrics review with sales","from":"2026-12-17T15:00","to":"2026-12-17T16:00","who":["rina","sari"],"env":null},
+  {"k":"OPS-95","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Patch window: mail gateway","from":"2026-12-17T20:00","to":"2026-12-17T22:00","who":["dimas"],"env":null},
+  {"k":"APP-11","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Security review of the sign-in flow","from":"2026-12-18T00:00","to":"2026-12-24T00:00","who":["dimas"],"env":"Staging"},
+  {"k":"APP-70","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Exploratory testing","from":"2026-12-18T10:00","to":"2026-12-18T12:00","who":["nina"],"env":null},
+  {"k":"APP-12","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Stakeholder demo","from":"2026-12-18T14:00","to":"2026-12-18T15:00","who":["alice","leo","maya","nina"],"env":"Staging"},
+  {"k":"OPS-96","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Incident review","from":"2026-12-18T16:00","to":"2026-12-18T16:30","who":["bob","omar"],"env":null},
+  {"k":"OPS-24","ws":"OPS","type":"hourly","st":"todo","pri":"urgent","title":"Production database upgrade","from":"2026-12-19T21:00","to":"2026-12-20T01:00","who":["alice","omar","sari"],"env":"Production"},
+  {"k":"APP-23","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Copy old invoices to the new database","from":"2026-12-21T00:00","to":"2027-01-02T00:00","who":["jonas"],"env":"Staging"},
+  {"k":"DATA-15","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Request: stock levels by warehouse","from":"2026-12-21T00:00","to":"2026-12-23T00:00","who":["dewi"],"env":null},
+  {"k":"OPS-13","ws":"OPS","type":"daily","st":"todo","pri":"high","title":"Provision the Production cluster","from":"2026-12-21T00:00","to":"2027-01-02T00:00","who":["dimas","hana","omar"],"env":"Production"},
+  {"k":"OPS-25","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Review performance after the upgrade","from":"2026-12-21T00:00","to":"2026-12-24T00:00","who":["sari"],"env":"Production"},
+  {"k":"OPS-53","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Automate server patching","from":"2026-12-21T00:00","to":"2027-01-09T00:00","who":["hana"],"env":null},
+  {"k":"DATA-40","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Data quality check","from":"2026-12-21T08:30","to":"2026-12-21T09:30","who":["dewi"],"env":null},
+  {"k":"OPS-97","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Weekly operations review","from":"2026-12-21T10:00","to":"2026-12-21T11:00","who":["alice","dimas","hana","omar","sari"],"env":null},
+  {"k":"OPS-98","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2026-12-22T09:00","to":"2026-12-22T12:00","who":["bob"],"env":null},
+  {"k":"APP-33","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Submit to the app stores","from":"2026-12-22T10:00","to":"2026-12-22T11:30","who":["nina"],"env":"Production"},
+  {"k":"OPS-56","ws":"OPS","type":"hourly","st":"rescheduled","pri":"medium","title":"Clean up old firewall rules","from":"2026-12-22T10:00","to":"2026-12-22T12:00","who":["dimas"],"env":null},
+  {"k":"APP-73","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Onboarding call: Tailspin","from":"2026-12-22T15:00","to":"2026-12-22T16:00","who":["maya"],"env":null},
+  {"k":"APP-51","ws":"APP","type":"daily","st":"rescheduled","pri":"medium","title":"Upgrade the build pipeline","from":"2026-12-23T00:00","to":"2026-12-26T00:00","who":["omar"],"env":null},
+  {"k":"APP-71","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Backlog refinement","from":"2026-12-23T11:00","to":"2026-12-23T12:00","who":["arif","ayu","chloe","daniel","fatima","jonas","kenji","leo","maya","nina","priya","putri"],"env":null},
+  {"k":"APP-32","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Usability test with five customers","from":"2026-12-23T13:00","to":"2026-12-23T16:00","who":["maya","priya"],"env":"QA"},
+  {"k":"APP-72","ws":"APP","type":"hourly","st":"todo","pri":"high","title":"Release 3.5","from":"2026-12-23T19:00","to":"2026-12-23T21:00","who":["daniel","omar"],"env":null},
+  {"k":"DATA-25","ws":"DATA","type":"hourly","st":"todo","pri":"high","title":"Upgrade the import server","from":"2026-12-23T20:00","to":"2026-12-23T23:00","who":["bayu","samuel"],"env":null},
+  {"k":"APP-13","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Beta with 20 business customers","from":"2026-12-24T00:00","to":"2027-01-09T00:00","who":["maya","nina"],"env":"Staging"},
+  {"k":"OPS-99","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2026-12-24T09:00","to":"2026-12-24T12:00","who":["ingrid"],"env":null},
+  {"k":"APP-20","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Design review: contract screens","from":"2026-12-24T10:00","to":"2026-12-24T11:00","who":["ayu","chloe","maya"],"env":"Dev"},
+  {"k":"DATA-7","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Walk the leadership team through it","from":"2026-12-24T10:00","to":"2026-12-24T11:00","who":["alice","rina"],"env":"Live"},
+  {"k":"OPS-32","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Tabletop exercise: ransomware scenario","from":"2026-12-24T13:30","to":"2026-12-24T16:00","who":["alice","bob","dimas","omar","sari"],"env":null},
+  {"k":"DATA-41","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Metrics review with sales","from":"2026-12-24T15:00","to":"2026-12-24T16:00","who":["rina","sari"],"env":null},
+  {"k":"OPS-100","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Patch window: monitoring hosts","from":"2026-12-24T20:00","to":"2026-12-24T22:00","who":["tomas"],"env":null},
+  {"k":"APP-74","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Exploratory testing","from":"2026-12-25T10:00","to":"2026-12-25T12:00","who":["nina"],"env":null},
+  {"k":"OPS-101","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Incident review","from":"2026-12-25T16:00","to":"2026-12-25T16:30","who":["bob","omar"],"env":null},
+  {"k":"OPS-69","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Storage firmware update","from":"2026-12-26T07:00","to":"2026-12-26T11:00","who":["ingrid","tomas"],"env":null},
+  {"k":"APP-17","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Approval step for large invoices","from":"2026-12-28T00:00","to":"2027-01-08T00:00","who":["arif"],"env":"Dev"},
+  {"k":"APP-34","ws":"APP","type":"daily","st":"todo","pri":"medium","title":"Roll out to 10% of users","from":"2026-12-28T00:00","to":"2027-01-02T00:00","who":["maya","nina"],"env":"Production"},
+  {"k":"DATA-27","ws":"DATA","type":"daily","st":"todo","pri":"medium","title":"Monthly sales pack","from":"2026-12-28T00:00","to":"2027-01-01T00:00","who":["intan"],"env":null},
+  {"k":"DATA-42","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Data quality check","from":"2026-12-28T08:30","to":"2026-12-28T09:30","who":["marta"],"env":null},
+  {"k":"OPS-102","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Weekly operations review","from":"2026-12-28T10:00","to":"2026-12-28T11:00","who":["alice","dimas","hana","omar","sari"],"env":null},
+  {"k":"APP-75","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Sprint planning","from":"2026-12-28T13:00","to":"2026-12-28T14:30","who":["arif","ayu","chloe","daniel","fatima","jonas","kenji","leo","maya","nina","priya","putri"],"env":null},
+  {"k":"OPS-103","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2026-12-29T09:00","to":"2026-12-29T12:00","who":["bob"],"env":null},
+  {"k":"APP-77","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Onboarding call: Adatum","from":"2026-12-29T15:00","to":"2026-12-29T16:00","who":["maya"],"env":null},
+  {"k":"DATA-18","ws":"DATA","type":"hourly","st":"todo","pri":"high","title":"Reload the warehouse from backup","from":"2026-12-29T20:00","to":"2026-12-30T00:00","who":["lukas","sari"],"env":null},
+  {"k":"OPS-67","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Switch DNS over","from":"2026-12-29T21:00","to":"2026-12-29T23:00","who":["mei","yusuf"],"env":null},
+  {"k":"APP-76","ws":"APP","type":"hourly","st":"todo","pri":"high","title":"Release 3.6","from":"2026-12-30T19:00","to":"2026-12-30T21:00","who":["kenji","omar"],"env":null},
+  {"k":"DATA-19","ws":"DATA","type":"hourly","st":"todo","pri":"high","title":"Month-end report run","from":"2026-12-31T08:00","to":"2026-12-31T12:00","who":["dewi","rina"],"env":null},
+  {"k":"OPS-104","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2026-12-31T09:00","to":"2026-12-31T12:00","who":["rafael"],"env":null},
+  {"k":"DATA-43","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Metrics review with sales","from":"2026-12-31T15:00","to":"2026-12-31T16:00","who":["rina","sari"],"env":null},
+  {"k":"APP-18","ws":"APP","type":"hourly","st":"todo","pri":"urgent","title":"Move customer accounts to the new sign-in","from":"2026-12-31T20:00","to":"2026-12-31T23:00","who":["arif","leo"],"env":"Production"},
+  {"k":"OPS-105","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Patch window: web servers","from":"2026-12-31T20:00","to":"2026-12-31T22:00","who":["yusuf"],"env":null},
+  {"k":"APP-78","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Exploratory testing","from":"2027-01-01T10:00","to":"2027-01-01T12:00","who":["nina"],"env":null},
+  {"k":"OPS-106","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Incident review","from":"2027-01-01T16:00","to":"2027-01-01T16:30","who":["bob","omar"],"env":null},
+  {"k":"OPS-52","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Replace the mail gateway","from":"2027-01-02T08:00","to":"2027-01-02T13:00","who":["dimas","hana"],"env":null},
+  {"k":"DATA-23","ws":"DATA","type":"hourly","st":"todo","pri":"high","title":"Switch reports to the new customer table","from":"2027-01-03T18:00","to":"2027-01-03T21:00","who":["elena","samuel"],"env":null},
+  {"k":"OPS-34","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Internal audit","from":"2027-01-04T00:00","to":"2027-01-16T00:00","who":["alice","dimas"],"env":null},
+  {"k":"OPS-45","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Agree on scope and success criteria","from":"2027-01-04T00:00","to":"2027-01-07T00:00","who":["alice"],"env":null},
+  {"k":"DATA-44","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Data quality check","from":"2027-01-04T08:30","to":"2027-01-04T09:30","who":["sofia"],"env":null},
+  {"k":"OPS-107","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Weekly operations review","from":"2027-01-04T10:00","to":"2027-01-04T11:00","who":["alice","dimas","hana","omar","sari"],"env":null},
+  {"k":"OPS-108","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2027-01-05T09:00","to":"2027-01-05T12:00","who":["bob"],"env":null},
+  {"k":"APP-81","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Onboarding call: Proseware","from":"2027-01-05T15:00","to":"2027-01-05T16:00","who":["maya"],"env":null},
+  {"k":"APP-79","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Backlog refinement","from":"2027-01-06T11:00","to":"2027-01-06T12:00","who":["arif","ayu","chloe","daniel","fatima","jonas","kenji","leo","maya","nina","priya","putri"],"env":null},
+  {"k":"APP-80","ws":"APP","type":"hourly","st":"todo","pri":"high","title":"Release 3.7","from":"2027-01-06T19:00","to":"2027-01-06T21:00","who":["jonas","omar"],"env":null},
+  {"k":"OPS-14","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Cut over wave 1: internal services","from":"2027-01-06T20:00","to":"2027-01-07T00:00","who":["alice","dimas","omar"],"env":"Production"},
+  {"k":"OPS-109","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Support desk shift","from":"2027-01-07T09:00","to":"2027-01-07T12:00","who":["tomas"],"env":null},
+  {"k":"DATA-45","ws":"DATA","type":"hourly","st":"todo","pri":"medium","title":"Metrics review with sales","from":"2027-01-07T15:00","to":"2027-01-07T16:00","who":["rina","sari"],"env":null},
+  {"k":"APP-24","ws":"APP","type":"hourly","st":"todo","pri":"urgent","title":"Switch invoices to the new database","from":"2027-01-07T20:00","to":"2027-01-07T23:00","who":["jonas","leo"],"env":"Production"},
+  {"k":"OPS-110","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Patch window: database hosts","from":"2027-01-07T20:00","to":"2027-01-07T22:00","who":["ingrid"],"env":null},
+  {"k":"APP-82","ws":"APP","type":"hourly","st":"todo","pri":"medium","title":"Exploratory testing","from":"2027-01-08T10:00","to":"2027-01-08T12:00","who":["nina"],"env":null},
+  {"k":"OPS-111","ws":"OPS","type":"hourly","st":"todo","pri":"medium","title":"Incident review","from":"2027-01-08T16:00","to":"2027-01-08T16:30","who":["bob","omar"],"env":null},
+  {"k":"OPS-72","ws":"OPS","type":"hourly","st":"todo","pri":"urgent","title":"Replace the core switch","from":"2027-01-10T06:00","to":"2027-01-10T10:00","who":["tomas","yusuf"],"env":null},
+  {"k":"APP-14","ws":"APP","type":"hourly","st":"todo","pri":"urgent","title":"Production launch","from":"2027-01-12T19:00","to":"2027-01-12T22:00","who":["leo","maya","omar"],"env":"Production"},
+  {"k":"OPS-16","ws":"OPS","type":"daily","st":"todo","pri":"medium","title":"Replicate the clusters to the DR site","from":"2027-01-18T00:00","to":"2027-02-06T00:00","who":["dimas"],"env":"DR"},
+  {"k":"OPS-15","ws":"OPS","type":"hourly","st":"todo","pri":"urgent","title":"Cut over wave 2: customer-facing services","from":"2027-01-20T20:00","to":"2027-01-21T01:00","who":["dimas","leo","omar"],"env":"Production"},
+  {"k":"OPS-46","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Fail over to the DR site","from":"2027-01-23T08:00","to":"2027-01-23T14:00","who":["dimas","omar","sari"],"env":"DR"},
+  {"k":"OPS-35","ws":"OPS","type":"daily","st":"todo","pri":"high","title":"External auditor on site","from":"2027-01-25T00:00","to":"2027-01-28T00:00","who":["alice","dimas"],"env":null},
+  {"k":"OPS-74","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Rotate database passwords","from":"2027-01-26T21:00","to":"2027-01-26T23:00","who":["hana","rafael"],"env":null},
+  {"k":"DATA-20","ws":"DATA","type":"hourly","st":"todo","pri":"high","title":"Month-end report run","from":"2027-01-31T08:00","to":"2027-01-31T12:00","who":["intan","rina"],"env":null},
+  {"k":"APP-39","ws":"APP","type":"hourly","st":"todo","pri":"urgent","title":"Release 4.0","from":"2027-02-03T19:00","to":"2027-02-03T22:00","who":["daniel","fatima","omar"],"env":null},
+  {"k":"DATA-30","ws":"DATA","type":"hourly","st":"todo","pri":"urgent","title":"Move the warehouse to the new cluster","from":"2027-02-13T08:00","to":"2027-02-13T16:00","who":["elena","lukas"],"env":null},
+  {"k":"OPS-75","ws":"OPS","type":"hourly","st":"todo","pri":"high","title":"Quarterly failover test","from":"2027-02-20T08:00","to":"2027-02-20T13:00","who":["bob","ingrid"],"env":null}
+]
+
+// The rotation. Each turn takes the next person of every team. One team holds the 1st place
+// until all its people have been 1st; then every team moves up one place and the first goes last.
+// `past` is the turns already planned, so a new plan continues where they stop.
+function plan({ teams, pic4, pic5, count, past = [] }) {
+  const turns = []
+  const all = () => [...past, ...turns]
+  // The person after whoever had this place last (and is still in the list).
+  const after = (list, had) => {
+    for (let i = had.length - 1; i >= 0; i--) if (list.includes(had[i])) return list[(list.indexOf(had[i]) + 1) % list.length]
+    return list[0]
+  }
+  const keys = Object.keys(teams)
+  for (let k = 0; k < count; k++) {
+    const done = all(), last = done.at(-1)
+    let first = last ? last.order[0] : keys[0]
+    if (last) {
+      const been = new Set()
+      for (let i = done.length - 1; i >= 0 && done[i].order[0] === first; i--) been.add(done[i].pics[first])
+      if (teams[first].every((p) => been.has(p))) first = keys[(keys.indexOf(first) + 1) % keys.length]
+    }
+    const order = keys.map((_, i) => keys[(keys.indexOf(first) + i) % keys.length])
+    const pics = Object.fromEntries(keys.map((t) => [t, after(teams[t], done.map((d) => d.pics[t]))]))
+    turns.push({ order, pics, pic4: after(pic4, done.map((d) => d.pic4)), pic5 })
+  }
+  return turns
+}
+
+// --- dates ---
+const noon = (s) => new Date(s.slice(0, 10) + 'T12:00')
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+const addDays = (s, n) => { const d = noon(s); d.setDate(d.getDate() + n); return iso(d) }
+const addMonths = (s, n) => { const d = noon(s.slice(0, 8) + '01'); d.setMonth(d.getMonth() + n); return iso(d) }
+const monday = (s) => addDays(s, -((noon(s).getDay() + 6) % 7))
+const diff = (a, b) => Math.round((noon(b) - noon(a)) / 864e5)
+const at = (base, s) => diff(base, s) + (Number(s.slice(11, 13)) + Number(s.slice(14, 16)) / 60) / 24
+const show = (s, o) => noon(s).toLocaleDateString('en-US', o), MD = { month: 'short', day: 'numeric' }, WD = { weekday: 'short' }, WDD = { weekday: 'short', month: 'short', day: 'numeric' }, LONG = { weekday: 'long', month: 'long', day: 'numeric' }, MY = { month: 'long', year: 'numeric' }
+const span = (a, b) => a === b ? show(a, MD) : show(a, MD) + '–' + (a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8)) : show(b, MD))
+const weekend = (s) => [0, 6].includes(noon(s).getDay())
+const range = (from, n) => [...Array(n).keys()].map((i) => addDays(from, i))
+
+// --- the schedule: one entry per day and PIC ---
+let PLANNED = plan({ teams: POOLS, pic4: PIC4, pic5: PIC5, count: 31 }) // one full cycle: 10 + 11 + 10 turns
+const daysOf = (t, i) => [0, 1, 2].flatMap((n) => [...t.order.map((k) => [t.pics[k], k]), [t.pic4, null], [t.pic5, null]].map(([who, team], j) => ({ day: addDays(START, i * LENGTH + n), pic: j + 1, team, turn: i, who, planned: who })))
+const days = PLANNED.flatMap(daysOf)
+const cell = (day, pic) => days.find((d) => d.day === day && d.pic === pic)
+cell('2026-12-21', 1).who = 'ingrid'; cell('2026-12-24', 1).who = 'sari' // a one-day trade made earlier
+const turnDays = (turn, pic) => days.filter((d) => d.turn === turn && d.pic === pic)
+const color = (d) => d.pic < 4 ? d.team : 'any', css = (d) => color(d) + ' p' + d.pic
+const mates = (d) => d.pic < 4 ? POOLS[d.team] : d.pic === 4 ? PIC4 : ADMINS
+
+// --- changes that are not saved yet ---
+let drafts = [], before = []
+const whoNow = (d) => drafts.find((x) => x.day === d.day && x.pic === d.pic)?.to ?? d.who
+const changed = (d) => whoNow(d) !== d.who
+const onDay = (who, day) => days.find((d) => d.day === day && whoNow(d) === who)
+/** Days that follow each other with the same person in the same place. */
+const runs = (list, key = (d) => d.pic + whoNow(d)) => list.reduce((r, d) => { const p = r.at(-1)?.at(-1); if (p && key(p) === key(d) && addDays(p.day, 1) === d.day) r.at(-1).push(d); else r.push([d]); return r }, [])
+const put = (d, to) => { drafts = drafts.filter((x) => !(x.day === d.day && x.pic === d.pic)); if (to !== d.who) drafts.push({ day: d.day, pic: d.pic, from: d.who, to }) }
+const act = (fn) => { const old = drafts; fn(); if (drafts !== old) before.push(old) }
+/** Gives days to someone, unless they already hold another place that day. */
+const give = (list, to) => act(() => {
+  for (const d of list.filter((x) => x.day >= TODAY && whoNow(x) !== to)) {
+    const other = days.find((o) => o.day === d.day && o.pic !== d.pic && whoNow(o) === to)
+    if (other) toast(`${first(to)} is already PIC${other.pic} on ${show(d.day, WDD)}.`); else put(d, to)
+  }
+})
+const tally = () => drafts.reduce((t, d) => { t[d.from] = (t[d.from] || 0) - 1; t[d.to] = (t[d.to] || 0) + 1; return t }, {})
+/** The day the first person could take back, so both are on call as often as before. */
+function evenOut() {
+  const t = Object.entries(tally()).filter((x) => x[1]), gave = t.find((x) => x[1] < 0)?.[0], took = t.find((x) => x[1] > 0)?.[0]
+  if (t.length !== 2) return null
+  const { day, pic } = drafts.at(-1)
+  const ok = days.filter((d) => d.day >= TODAY && d.who === took && whoNow(d) === took && d.pic < 5 && mates(d).includes(gave) && !onDay(gave, d.day) && !hits(gave, d.day).length)
+    .sort((a, b) => (a.pic !== pic) - (b.pic !== pic) || Math.abs(diff(day, a.day)) - Math.abs(diff(day, b.day)))
+  return ok[0] && { d: ok[0], gave, took }
+}
+
+// --- tasks and clashes ---
+const of = (who) => TASKS.filter((t) => t.who.includes(who))
+const important = (t) => t.type === 'hourly' && ['high', 'urgent'].includes(t.pri)
+/** The hours of one day that a person has booked. */
+const booked = (who, day) => of(who).filter((t) => t.type === 'hourly' && at(day, t.from) < 1 && at(day, t.to) > 0).map((t) => ({ t, a: Math.max(0, at(day, t.from)) * 24, b: Math.min(1, at(day, t.to)) * 24 })).sort((x, y) => x.a - y.a)
+const hits = (who, day) => day < TODAY ? [] : booked(who, day).filter((x) => important(x.t)).map((x) => x.t)
+/** The important tasks of a day's person. PIC5 is never marked. */
+const clash = (d) => d.pic > 4 ? [] : hits(whoNow(d), d.day)
+const clashesOf = (list) => [...new Set(list.flatMap(clash))]
+/** The people of a task who are on call while it runs. */
+const onCallFor = (t) => important(t) ? t.who.flatMap((p) => range(t.from.slice(0, 10), 2).map((x) => onDay(p, x)).filter((d) => d && clash(d).includes(t)).slice(0, 1)) : []
+/** One entry per person and turn, in date order. Members only get their own. */
+function clashList(who = whoNow) {
+  const out = []
+  for (const d of days) if (d.pic < 5 && d.day >= TODAY && (admin() || who(d) === view)) for (const t of hits(who(d), d.day)) {
+    const key = [d.turn, d.pic, who(d)].join(); let e = out.find((x) => x.key === key)
+    if (!e) out.push(e = { key, turn: d.turn, pic: d.pic, p: who(d), d, tasks: [] })
+    if (!e.tasks.includes(t)) e.tasks.push(t)
+  }
+  return out
+}
+
+// --- who could swap turns: free on these days, and their turn suits the other person ---
+function options(turn, pic) {
+  const left = turnDays(turn, pic).filter((d) => d.day >= TODAY); if (!left.length) return { mine: [], list: [] }
+  const count = (p) => left.filter((d) => whoNow(d) === p).length, holder = left.map(whoNow).sort((a, b) => count(b) - count(a))[0], mine = left.filter((d) => whoNow(d) === holder)
+  // Would this put the person on call right before or after another turn?
+  const tight = (p, list, gives) => days.some((d) => d.pic < 5 && whoNow(d) === p && !gives.includes(d) && list.some((x) => Math.abs(diff(x.day, d.day)) <= 1))
+  const list = mates(left[0]).filter((p) => p !== holder && count(p) < left.length).map((p) => {
+    const bad = [...new Set(mine.flatMap((d) => hits(p, d.day)))]
+    const back = pic > 4 ? null : runs(days.filter((d) => d.pic < 5 && START < d.day && addDays(START, d.turn * LENGTH) > TODAY && d.turn !== turn && whoNow(d) === p)).filter((r) => r.length >= mine.length).map((r) => r.slice(0, mine.length))
+      .map((r) => ({ r, bad: [...new Set(r.flatMap((d) => hits(holder, d.day)))], tight: tight(holder, r, mine) || tight(p, mine, r), far: Math.abs(diff(mine[0].day, r[0].day)) }))
+      .sort((a, b) => a.bad.length + a.tight - b.bad.length - b.tight || a.far - b.far)[0]
+    return { p, bad, back, ok: !!back && !bad.length && !back.bad.length && !back.tight, taken: mine.some((d) => onDay(p, d.day)), tight: (d) => tight(p, [d], []) }
+  }).sort((a, b) => b.ok - a.ok || a.bad.length - b.bad.length || (a.back?.far ?? 999) - (b.back?.far ?? 999))
+  return { holder, mine, list }
+}
+/** Both people take over each other's days, so the trade is equal. */
+function swapTurns(turn, pic, p) {
+  const { holder, mine, list } = options(turn, pic), o = list.find((x) => x.p === p); if (!o?.back) return
+  if (o.taken || o.back.r.some((d) => onDay(holder, d.day))) return toast('One of them already has another place on these days.')
+  act(() => { mine.forEach((d) => put(d, p)); o.back.r.forEach((d) => put(d, holder)) })
+}
+
+const clock = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.round(h % 1 * 60)).padStart(2, '0')
+const time = (t) => t.from.slice(11) + '–' + t.to.slice(11)
+
+// --- state and small pieces ---
+const MAY_SEE = { arif: ['OPS', 'APP'] } // the workspaces a member can open
+let page = 'oncall', tab = 'schedule', view = 'omar', person = '', sel = null, wide = false, older = false, rounds = new Set([0]), day = TODAY, month = '2026-12-01'
+const admin = () => ADMINS.includes(view)
+const canSee = (t) => admin() || MAY_SEE[view].includes(t.ws) || t.who.includes(view)
+const own = (list) => admin() || list.some((d) => whoNow(d) === view) // whose clashes the viewer may see
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)]
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';')
+const first = (p) => NAMES[p].split(' ')[0]
+const you = (p) => p === view ? 'You' : first(p), full = (p) => p === view ? 'You' : NAMES[p]
+const n = (x, w) => x + ' ' + w + (x === 1 ? '' : /sh$/.test(w) ? 'es' : 's')
+const signed = (x) => (x > 0 ? '+' : '−') + n(Math.abs(x), 'day')
+const dates = (r) => span(r[0].day, r.at(-1).day)
+const icon = (d, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const I = {
+  cal: icon('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'), chart: icon('<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>'), target: icon('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
+  users: icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'), folder: icon('<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8L10 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M8 10v4M12 10v2M16 10v6"/>'),
+  phone: icon('<path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6A19.790 19.790 0 0 1 2.120 4.180 2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720c.127.960.361 1.903.700 2.810a2 2 0 0 1-.450 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.450c.907.339 1.850.573 2.810.700A2 2 0 0 1 22 16.920z"/>'),
+  search: icon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/>'), left: icon('<path d="m15 18-6-6 6-6"/>'), right: icon('<path d="m9 18 6-6-6-6"/>'), board: icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>'), gantt: icon('<path d="M8 6h10M6 12h9M11 18h7"/>'),
+}
+const TRI = icon('<path d="m21.700 18-8-14a2 2 0 0 0-3.500 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.700-3M12 9v4M12 17h.01"/>', 'tri')
+const SWAP = icon('<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>', 'tiny')
+const chip = (d, size = '') => `<span class="chip ${size} ${css(d)}" title="PIC${d.pic}">${d.pic}</span>`
+const pressed = (on) => `aria-pressed="${!!on}"`
+/** Everyone, me, or one of 35 people by team. The app's own assignee filter also has a search box. */
+const personSelect = (everyone, keys = Object.keys(TEAMS)) => `<select class="sel" id="person" aria-label="Person"><option value="">${everyone}</option><option value="${view}" ${person === view ? 'selected' : ''}>Only me</option>${[...keys.map((k) => [TEAMS[k], POOLS[k]]), ['PIC4', PIC4]].map(([l, list]) => `<optgroup label="${esc(l)}">${list.filter((p) => p !== view).map((p) => `<option value="${p}" ${person === p ? 'selected' : ''}>${NAMES[p]}</option>`).join('')}</optgroup>`).join('')}</select>`
+
+function nextTurns(p) {
+  const r = runs(days.filter((d) => whoNow(d) === p && d.pic < 5 && d.day >= TODAY))
+  if (!r.length) return p === PIC5 ? 'You are PIC5 every day' : 'You have no turns in this plan'
+  const [a, b] = r, now = a[0].day === TODAY
+  return `${now ? 'You are on call now' : 'Your next turn'}: ${dates(a)} as PIC${a[0].pic}${now ? '' : ` (in ${n(diff(TODAY, a[0].day), 'day')})`}${b ? `, then ${dates(b)} as PIC${b[0].pic}` : ''}`
+}
+
+/** Change one turn. People down, best swaps first; days across, to hand over single days. */
+function swapGrid(turn, pic) {
+  const set = turnDays(turn, pic), { holder, mine, list } = options(turn, pic), holders = [...new Set(set.map(whoNow))], rest = list.filter((x) => !holders.includes(x.p)), shown = wide ? rest : rest.slice(0, 4)
+  const row = (p, o) => {
+    const box = (d) => {
+      const h = hits(p, d.day), b = booked(p, d.day), hours = Math.round(b.reduce((x, y) => x + y.b - y.a, 0) * 10) / 10
+      const other = days.find((x) => x.day === d.day && x.pic !== pic && whoNow(x) === p)
+      const hint = esc(`${first(p)}, ${show(d.day, WDD)}: ${b.map((x) => time(x.t) + ' ' + x.t.title).join('; ') || 'nothing booked'}`)
+      if (whoNow(d) === p) return `<div class="c on ${changed(d) ? 'changed' : ''}" title="${hint}">${h.length ? TRI : ''}PIC${pic}${h.length ? `<span class="cut full">${esc(h[0].title)}</span>` : ''}</div>`
+      if (d.day < TODAY) return '<div class="c off">Past</div>'
+      if (other) return `<div class="c off">Is PIC${other.pic}</div>`
+      const text = h.length ? `${TRI}<span class="cut full">${esc(h[0].title)}</span><span class="brief">${h[0].from.slice(0, 10) < d.day ? '00:00' : h[0].from.slice(11)}</span>` : hours ? `<span>${hours} h<span class="full"> booked</span></span>` : 'Free'
+      return `<button class="c ${h.length ? 'hit' : ''}" data-give="${d.day},${pic},${p}" title="${hint}" aria-label="Give ${show(d.day, WDD)} to ${first(p)}. ${h.length ? 'Has ' + esc(h[0].title) : hours ? hours + ' hours booked' : 'Free'}">${text}</button>`
+    }
+    const b = o?.back, why = !o ? '' : o.ok ? '' : b?.bad.length ? `${first(holder)} has ${esc(b.bad[0].title)} then` : b?.tight ? 'Two turns in a row' : ''
+    return `<div class="nm cut"><span class="b">${you(p)}</span></div>${set.map(box).join('')}<div class="sw">${b ? `<button class="btn xs ${o.ok ? 'good' : ''}" data-swap="${turn},${pic},${p}" title="${first(p)} takes ${dates(mine)}, ${first(holder)} takes ${dates(b.r)}">${SWAP}Swap for ${dates(b.r)}</button>${why ? `<span class="s warn block">${why}</span>` : ''}` : ''}</div>`
+  }
+  return `<div class="swap ${color(set[0])}" style="--n:${set.length}" role="group" aria-label="Change PIC${pic}, ${dates(set)}"><span></span>${set.map((d) => `<span class="h">${show(d.day, WDD)}</span>`).join('')}<span class="h">${pic < 5 ? 'Whole turn' : ''}</span>${holders.map((p) => row(p, null)).join('')}${shown.map((o) => row(o.p, o)).join('')}</div>
+    <div class="row wrap" style="margin-top:10px">${rest.length > 4 ? `<button class="btn xs" data-wide>${wide ? 'Show fewer' : `Show ${rest.length - 4} more`}</button>` : ''}<span class="s soft">Best swaps are first. To hand over a single day, click a box. Nothing changes until you save.</span></div>`
+}
+/** The three best swaps as buttons, for Clashes and Month. */
+function quickSwaps(turn, pic) {
+  const { holder, list } = options(turn, pic), best = list.filter((x) => x.ok).slice(0, 3)
+  if (!admin()) return best.length ? `<span class="s soft">Teammates who could swap: ${best.map((o) => `${first(o.p)} (${dates(o.back.r)})`).join(', ')}. Agree with one, then ask an admin.</span>` : '<span class="s soft">No teammate is free to swap. Ask an admin.</span>'
+  // No whole turn fits: offer only the days with the important work.
+  if (!best.length) {
+    const hit = turnDays(turn, pic).filter((d) => whoNow(d) === holder && clash(d).length), can = hit.flatMap((d) => list.filter((o) => !hits(o.p, d.day).length && !onDay(o.p, d.day) && !o.tight(d)).slice(0, 2).map((o) => [d, o.p]))
+    return `<div class="quick"><span class="s soft">No whole turn fits both.${can.length ? ' Hand over only' : ''}</span>${can.map(([d, p]) => `<button class="btn xs" data-give="${d.day},${pic},${p}">${show(d.day, WDD)} to ${first(p)}</button>`).join('')}<button class="link s" data-goto="${turn},${pic}">All options</button></div>`
+  }
+  return `<div class="quick"><span class="s soft">Swap ${holder === view ? 'your' : first(holder) + '’s'} turn with</span>${best.map((o) => `<button class="btn xs" data-swap="${turn},${pic},${o.p}">${SWAP}${first(o.p)}, ${dates(o.back.r)}</button>`).join('')}<button class="link s" data-goto="${turn},${pic}">All options</button></div>`
+}
+function saveBar() {
+  if (!drafts.length) return ''
+  const t = Object.entries(tally()), off = t.filter((x) => x[1]), e = evenOut(), who = t.map((x) => first(x[0])), d = drafts[0]
+  return `<div class="save" role="status"><span class="b">${drafts.length === 1 ? `${show(d.day, WDD)}: ${first(d.to)} instead of ${first(d.from)}` : n(drafts.length, 'day') + ' changed'}</span><span style="color:#cbd5e1">${off.length ? off.map(([p, x]) => `${first(p)} ${signed(x)}`).join(', ') : who.length > 2 ? 'Everyone keeps the same number of days' : 'An equal trade'}</span>
+    ${e ? `<button class="btn" data-even>Make it equal: ${first(e.gave)} takes ${first(e.took)}’s ${show(e.d.day, WDD)} (PIC${e.d.pic})</button>` : ''}<span class="push row"><button class="btn" data-undo>Undo</button><button class="btn main" data-save>Save and notify ${who.length > 2 ? who.length + ' people' : who.join(' and ')}</button></span></div>`
+}
+
+// --- the app around it ---
+const mark = '<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#g)"/><rect x="12" y="17" width="21" height="8" rx="4" fill="#fff"/><rect x="24" y="28" width="26" height="8" rx="4" fill="#bae6fd"/><rect x="16" y="39" width="15" height="8" rx="4" fill="#fff"/><path d="M40 12v40" stroke="#fbbf24" stroke-width="3"/></svg>'
+function shell(active, header, body) {
+  const item = (k, ic, l, extra = '') => `<button ${k ? `data-nav="${k}"` : 'data-inert'} ${k && k === active ? 'aria-current="page"' : ''}>${ic}<span class="cut" style="flex:1">${l}</span>${extra}</button>`
+  const key = (k) => `<span style="font-size:10px;color:#94a3b8">${k}</span>`
+  return `<div class="app"><aside class="side"><div class="row" style="padding:16px;font-size:18px;font-weight:600;color:#fff">${mark}<span>Lajur<span style="color:#7dd3fc">Ops</span></span></div><button class="find" data-inert>${I.search}Search</button>
+    <nav aria-label="App menu">${item('oncall', I.phone, 'On-Call', '<span class="new">new</span>')}${item('cal', I.cal, 'Calendar')}${item('', I.chart, 'Hourly Workload')}${item('', I.target, 'Weekly Commitment')}${admin() ? item('', I.users, 'Users') : ''}
+    <div class="cap">Workspaces</div>${Object.entries(TEAMS).filter(([k]) => admin() || MAY_SEE[view].includes(k)).map(([k, l]) => item('ws-' + k, I.folder, esc(l), key(k))).join('')}${item('', I.folder, 'Innovation Lab', key('LAB'))}</nav>
+    <div class="me"><span class="chip" style="width:32px;height:32px;border-radius:50%;background:#0369a1;color:#fff;font-weight:600">${NAMES[view].split(' ').map((x) => x[0]).join('')}</span><div class="cut"><div class="cut" style="color:#fff">${NAMES[view]}</div><div class="s cut" style="color:#94a3b8">${view}@example.com</div></div></div></aside>
+    <main style="min-width:0"><div class="ph">${header}</div><div class="body">${body}</div></main></div>`
+}
+
+// --- the On-Call page: title, your next turns, four tabs, and unsaved changes at the bottom ---
+const TABS = { schedule: 'Schedule', month: 'Month', clashes: 'Clashes', people: 'People' }
+function oncall() {
+  const count = clashList().length
+  return shell('oncall', `<div><h1>On-Call</h1><p class="s soft">${nextTurns(view)}</p></div><div class="push row wrap"><nav class="tabs" aria-label="On-Call views">${Object.entries(TABS).map(([k, l]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${k === 'clashes' && count ? `<span class="badge">${count}</span>` : ''}</button>`).join('')}</nav>${admin() ? '<button class="btn main" data-plan>Plan rotation</button>' : ''}</div>`,
+    { schedule, month: wall, clashes, people }[tab]() + (admin() ? saveBar() : ''))
+}
+const from = (i) => addDays(START, i * LENGTH), to = (i) => addDays(from(i), LENGTH - 1)
+/** A round lasts until each member of the first team has been PIC1 once. */
+let ROUNDS
+const findRounds = () => { ROUNDS = PLANNED.reduce((r, _, i) => { const team = cell(from(i), 1).team; if (r.at(-1)?.team !== team) r.push({ team, all: [] }); r.at(-1).all.push(i); return r }, []) }
+findRounds()
+
+// --- Schedule: one row per turn, like the spreadsheet ---
+function schedule() {
+  const cells = (i) => [1, 2, 3, 4, 5].map((p) => turnDays(i, p)), has = (c, p) => c.some((d) => whoNow(d) === p), list = clashList()
+  const names = (c) => { const r = runs(c)
+    return r.map((x) => { const p = whoNow(x[0]), old = x[0].planned !== x[0].who && !changed(x[0]) ? x[0].planned : null
+      return `<span class="block cut ${p === view ? 'you' : c[0].pic === 5 ? 'soft' : ''}"><span class="${x.some(changed) ? 'changed' : ''}">${r.length > 1 ? you(p) : full(p)}</span>${r.length > 1 ? ` <span class="s soft" style="font-weight:400">${show(x[0].day, WD)}${x.length > 1 ? '–' + show(x.at(-1).day, WD) : ''}</span>` : ''}${old ? `<span class="soft" title="Planned: ${NAMES[old]}"> ${SWAP}</span>` : ''}</span>` }).join('')
+      + (own(c) ? clashesOf(c) : []).map((t) => `<span class="x" title="${esc(t.title)}, ${show(t.from, WDD)}, ${time(t)}">${TRI}<span class="cut">${esc(t.title)}</span><span style="white-space:nowrap">${show(t.from, WD)} ${t.from.slice(11)}</span></span>`).join('') }
+  const row = (i) => { const c = cells(i), now = from(i) <= TODAY && TODAY <= to(i), open = sel?.turn === i
+    return `<tr class="t ${now ? 'now' : to(i) < TODAY ? 'past' : ''}" data-turn="${i}"><th scope="row"><span class="b">${span(from(i), to(i))}</span> <span class="s soft">${now ? '<b style="color:#1d4ed8">now</b>' : `${show(from(i), WD)}–${show(to(i), WD)}`}</span></th>${c.map((x) => { const can = admin() && to(i) >= TODAY, tag = can ? 'button' : 'div'
+      return `<td class="${has(x, view) && x[0].pic < 5 || person && has(x, person) ? 'mine' : ''}"><${tag} class="who" data-pic="PIC${x[0].pic}" ${can ? `data-open="${i},${x[0].pic}" aria-expanded="${!!open && sel.pic === x[0].pic}"` : ''}>${names(x)}</${tag}></td>` }).join('')}</tr>${open ? `<tr class="open"><td colspan="6">${swapGrid(i, sel.pic)}</td></tr>` : ''}` }
+  const block = (r, k) => {
+    const rows = person ? r.all.filter((i) => cells(i).some((c) => has(c, person)) && (older || to(i) >= TODAY)) : r.all.filter((i) => older || to(i) >= TODAY), open = person ? rows.length > 0 : rounds.has(k), here = r.all.findIndex((i) => from(i) <= TODAY && TODAY <= to(i)), bad = list.filter((x) => r.all.includes(x.turn)).length
+    if (person && !rows.length) return ''
+    return `<tbody><tr class="rh ${open ? '' : 'shut'}"><th scope="col">${person ? `<span class="b">${span(from(r.all[0]), to(r.all.at(-1)))}</span>` : `<button data-round="${k}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the turns of ${span(from(r.all[0]), to(r.all.at(-1)))}">${I.right}<span class="b">${span(from(r.all[0]), to(r.all.at(-1)))}</span></button>`}<span class="s soft block" style="font-weight:400">${here >= 0 ? `Turn ${here + 1} of ${r.all.length}` : n(r.all.length, 'turn')}${bad ? `, <span class="warn">${n(bad, 'clash')}</span>` : ''}</span></th>${cells(r.all[0]).map(([x]) => `<th scope="col" class="${color(x)}"><span class="b">PIC${x.pic}</span>${x.pic < 4 ? `<span class="block cut" style="font-weight:500">${esc(TEAMS[x.team])}</span>` : ''}</th>`).join('')}</tr>${open ? rows.map(row).join('') : ''}</tbody>` }
+  const past = PLANNED.filter((_, i) => to(i) < TODAY).length
+  return `<div class="row wrap bar">${personSelect('Everyone')}<button class="btn ghost" data-older>${older ? 'Hide' : 'Show'} ${n(past, 'past turn')}</button>${admin() ? '<span class="s soft push">Click a name to change who is on call</span>' : ''}</div>
+    <section class="card" style="overflow:hidden"><table class="turns"><colgroup><col class="d"><col><col><col><col><col class="five"></colgroup>${ROUNDS.map(block).join('')}</table></section>`
+}
+
+// --- Month: the same turns on a calendar ---
+function wall() {
+  const start = monday(month), weeks = range(start, 42).filter((w, i) => i % 7 === 0 && w.slice(0, 7) <= month.slice(0, 7)), line = days.filter((d) => d.day === day), out = (d) => d.slice(0, 7) !== month.slice(0, 7), focus = person || view
+  const ribbon = (w, p) => (r) => { const a = diff(w, r[0].day), b = diff(w, r.at(-1).day), who = whoNow(r[0]), more = (d, k) => { const o = cell(addDays(d.day, k), p); return o && whoNow(o) === who && changed(o) === changed(d) }
+    return `<div class="rib ${css(r[0])} ${a === 0 && more(r[0], -1) ? 'l' : ''} ${b === 6 && more(r.at(-1), 1) ? 'r' : ''} ${who === focus ? 'me' : person ? 'dim' : ''} ${changed(r[0]) ? 'draft' : ''}" style="grid-row:${p + 1};grid-column:${a + 1}/${b + 2}"><b>${p}</b><span class="cut">${you(who)}</span>${own(r) && clashesOf(r).length ? TRI : ''}</div>` }
+  const week = (w) => `<div class="ow">${range(w, 7).map((d, i) => `<button class="day ${out(d) ? 'out' : ''}" style="grid-column:${i + 1}" data-pick="${d}" ${pressed(d === day)} aria-label="${show(d, LONG)}"></button><span class="num ${d === TODAY ? 'today' : out(d) ? 'out' : ''}" style="grid-column:${i + 1}">${Number(d.slice(8)) === 1 ? show(d, MD) : Number(d.slice(8))}</span>`).join('')}${[1, 2, 3, 4].flatMap((p) => runs(days.filter((d) => d.pic === p && d.day >= w && d.day < addDays(w, 7)), (d) => whoNow(d) + changed(d)).map(ribbon(w, p))).join('')}</div>`
+  const one = (d) => { const c = own([d]) ? clash(d) : [], open = sel?.turn === d.turn && sel.pic === d.pic
+    return `<li><div class="row">${chip(d)}<div class="cut"><div class="b cut">${full(whoNow(d))}</div>${d.pic < 4 ? `<div class="s soft cut">${esc(TEAMS[d.team])}</div>` : ''}</div>${admin() && day >= TODAY && d.pic < 5 ? `<button class="btn xs push" data-open="${d.turn},${d.pic}" aria-expanded="${open}">${open ? 'Close' : 'Change'}</button>` : ''}</div>${c.map((t) => `<p class="s warn" style="margin:4px 0 0 28px">${esc(t.title)}, ${time(t)}</p>`).join('')}${open ? `<div style="margin:8px 0 2px 28px">${quickSwaps(d.turn, d.pic)}</div>` : ''}</li>` }
+  return `<div class="two"><section class="card" style="overflow:hidden"><div class="row wrap" style="padding:8px 12px;border-bottom:1px solid var(--line)"><button class="btn ghost" data-month="-1" aria-label="Previous month" ${month <= '2026-12-01' ? 'disabled' : ''}>${I.left}</button><button class="btn ghost" data-month="1" aria-label="Next month" ${month >= '2027-03-01' ? 'disabled' : ''}>${I.right}</button><h2 style="font-size:18px;margin:0 auto">${show(month, MY)}</h2><span class="bar row">${personSelect('Everyone')}<button class="btn" data-print>Print</button></span></div>
+    <div class="mhead">${range(start, 7).map((d) => `<div>${show(d, WD)}</div>`).join('')}</div>${weeks.map(week).join('')}</section>
+    <aside class="card pane"><h2 style="padding:11px 12px">${show(day, LONG)}</h2>${line.length ? `<ol class="ol">${line.map(one).join('')}</ol>` : '<p class="soft" style="padding:0 12px 14px">Not planned yet</p>'}</aside></div>
+    <div class="key">${Object.entries(TEAMS).map(([k, l]) => `<span class="${k}"><i class="chip xs p1"></i>${esc(l)}</span>`).join('')}<span class="any"><i class="chip xs p4"></i>PIC4</span><span>PIC5 is ${NAMES[PIC5]} every day</span></div>`
+}
+
+// --- Clashes: every turn that collides with important work, with ready-made swaps ---
+function clashes() {
+  const now = clashList(), list = [...clashList((d) => d.who), ...now].filter((x, i, all) => all.findIndex((y) => y.key === x.key) === i).sort((a, b) => a.turn - b.turn || a.pic - b.pic)
+  const item = (x) => {
+    const done = !now.some((y) => y.key === x.key), set = turnDays(x.turn, x.pic), gave = drafts.filter((d) => d.from === x.p && d.pic === x.pic && set.some((s) => s.day === d.day)), took = drafts.filter((d) => d.to === x.p).sort((a, b) => a.day < b.day ? -1 : 1)
+    return `<li class="${done ? 'done' : ''}"><div><span class="b">${dates(set)}</span><span class="row s soft" style="gap:6px;margin-top:3px">${chip(x.d, 'xs')}${x.pic < 4 ? esc(TEAMS[x.d.team]) : 'PIC4'}</span></div>
+      <div style="min-width:0"><span class="b">${full(x.p)}</span>${x.tasks.map((t) => `<button class="task ${done ? 'soft' : 'warn'}" data-task="${t.k}">${done ? '' : TRI}<span class="cut">${esc(t.title)}</span><span style="white-space:nowrap">${show(t.from, WDD)}, ${time(t)}</span></button>`).join('')}</div>
+      <div>${done ? `<span class="ok">✓ ${[...new Set(gave.map((d) => first(d.to)))].join(' and ')} ${new Set(gave.map((d) => d.to)).size > 1 ? 'take' : 'takes'} ${dates(gave)}${took.length ? `, ${first(x.p)} takes ${dates(took)}` : ''}</span>` : quickSwaps(x.turn, x.pic)}</div></li>` }
+  return list.length ? `<p class="soft">${admin() ? 'On-call turns that fall on high or urgent priority hourly work. The swaps below are free of clashes for both people.' : 'Your on-call turns that fall on high or urgent priority hourly work.'}</p><section class="card"><ul class="clashes">${list.map(item).join('')}</ul></section>` : '<p class="card soft" style="padding:28px;text-align:center">No turn falls on important work.</p>'
+}
+
+// --- People: one team at a time, with turns and hourly tasks on one time axis ---
+let team = 'OPS', pFrom = '2026-12-14', allJobs = false, unit = 'turn'
+const SHOWN = 35, pct = (x, all = SHOWN) => (x / all * 100).toFixed(3) + '%'
+function people() {
+  const cols = range(pFrom, SHOWN), inView = days.filter((d) => cols.includes(d.day) && d.pic < 5), group = team === 'P4' ? PIC4 : POOLS[team]
+  const lane = (p) => {
+    const mine = inView.filter((d) => whoNow(d) === p), total = days.filter((d) => d.pic < 5 && whoNow(d) === p).length, delta = total - days.filter((d) => d.pic < 5 && d.who === p).length
+    const jobs = of(p).filter((t) => t.type === 'hourly' && at(pFrom, t.to) > 0 && at(pFrom, t.from) < SHOWN && (allJobs || important(t)) && (admin() || p === view))
+    const bar = (d, i, r) => { const can = admin() && d.day >= TODAY, tag = can ? 'button' : 'div'; return `<${tag} class="duty ${css(d)} ${i ? '' : 'f'} ${i === r.length - 1 ? 'e' : ''} ${can ? 'can' : ''} ${d.day < TODAY ? 'past' : ''} ${changed(d) ? 'draft' : ''}" ${can ? `data-duty="${d.day},${d.pic}"` : ''} style="left:${pct(diff(pFrom, d.day))};width:${pct(1)}" aria-label="${NAMES[p]}, PIC${d.pic}, ${show(d.day, WDD)}">${i ? '' : d.pic}</${tag}>` }
+    return `<div class="ln person ${team === 'P4' ? 'any' : team}" data-person="${p}"><div class="cut ${p === view ? 'you' : ''}" title="${NAMES[p]}">${full(p)}</div><div class="track">${runs(mine).flatMap((r) => r.map(bar)).join('')}
+      ${inView.filter((d) => d.who === p && changed(d)).map((d) => `<span class="gave" style="left:calc(${pct(diff(pFrom, d.day))} + 2px);width:calc(${pct(1)} - 4px)"></span>`).join('')}
+      ${jobs.map((t) => { const hit = mine.some((d) => clash(d).includes(t)), a = Math.max(0, at(pFrom, t.from)); return `<span class="job ${hit ? 'hit' : important(t) ? 'hot' : ''}" title="${esc(t.title)}, ${show(t.from, WDD)}, ${time(t)}" style="left:${pct(a)};width:${pct(Math.min(SHOWN, at(pFrom, t.to)) - a)}"></span>` }).join('')}</div><div class="sum">${n(total, 'day')}${delta ? `<br><b style="color:var(--ink)">${signed(delta).split(' ')[0]}</b>` : ''}</div></div>` }
+  return `<div class="row wrap bar"><span class="seg">${[...Object.entries(TEAMS), ['P4', 'PIC4']].map(([k, l]) => `<button ${pressed(k === team)} data-team="${k}">${esc(l)}</button>`).join('')}</span>${admin() ? `<span class="row push"><span class="soft">Drag a bar to a teammate to</span><span class="seg"><button ${pressed(unit === 'turn')} data-unit="turn">Swap turns</button><button ${pressed(unit === 'day')} data-unit="day">Give one day</button></span></span>` : ''}</div>
+    <section class="card grid"><div class="row" style="margin-bottom:6px"><button class="btn ghost" data-pfrom="-35" aria-label="Earlier" ${pFrom <= TODAY ? 'disabled' : ''}>${I.left}</button><button class="btn ghost" data-pfrom="35" aria-label="Later" ${addDays(pFrom, SHOWN) > days.at(-1).day ? 'disabled' : ''}>${I.right}</button><h2>${span(pFrom, cols.at(-1))}</h2></div>
+      <div class="in"><div class="ln under" style="align-items:stretch"><span></span><div class="rel">${cols.map((d, i) => weekend(d) ? `<div class="we-bg" style="left:${pct(i)};width:${pct(1)}"></div>` : '').join('')}</div><span></span></div>
+      <div class="ln"><span></span><div class="track" style="height:36px;border:0">${cols.map((d, i) => `<div class="abs dh ${weekend(d) ? 'we' : ''} ${d === TODAY ? 'now' : ''}" style="left:${pct(i)};width:${pct(1)}">${show(d, WD).slice(0, 2)}<br>${Number(d.slice(8))}</div>`).join('')}</div><span class="s soft" style="text-align:right">in plan</span></div>
+      ${group.map(lane).join('')}
+      ${pFrom === TODAY ? `<div class="ln over-all" style="align-items:stretch"><span></span><div class="rel"><div class="nowline" style="left:${pct(at(pFrom, NOW))}"></div></div><span></span></div>` : ''}</div>
+      <div class="key" style="margin-top:14px"><span class="${team === 'P4' ? 'any' : team}">${team === 'P4' ? '<i class="chip xs p4">4</i>PIC4' : '<i class="chip xs p1">1</i>PIC1</span><span class="' + team + '"><i class="chip xs p2">2</i>PIC2</span><span class="' + team + '"><i class="chip xs p3">3</i>PIC3'}</span><span><i class="job hot"></i>important work</span><span><i class="job hit"></i>important work while on call</span>${allJobs ? '<span><i class="job"></i>other hourly tasks</span>' : ''}<button class="btn xs push" data-jobs>${allJobs ? 'Show only important work' : 'Show all hourly tasks'}</button></div></section>`
+}
+
+// --- Plan rotation (admins): who takes part, in which order, from which day. The result updates as you go. ---
+let P = null
+function openPlan() {
+  P = { from: PLANNED.length, rounds: 3, five: PIC5, out: new Set(), lists: { ...Object.fromEntries(Object.keys(POOLS).map((k) => [k, [...POOLS[k]]])), any: [...PIC4] }, all: false }
+  const d = $('#plan') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'plan' }))
+  d.setAttribute('aria-labelledby', 'plan-title'); d.onclick = planClick; d.onchange = planChange
+  planDraw(); d.showModal()
+}
+/** The turns the choices give, cut after the chosen number of rounds. */
+function planned() {
+  const takes = (k) => P.lists[k].filter((p) => !P.out.has(p)), teams = Object.fromEntries(Object.keys(POOLS).map((k) => [k, takes(k)])), past = PLANNED.slice(0, P.from), next = []
+  let rounds = 0, team = null
+  for (const t of plan({ teams, pic4: takes('any'), pic5: P.five, count: P.rounds * 40, past })) { if (t.order[0] !== team) { team = t.order[0]; if (++rounds > P.rounds) break } next.push(t) }
+  return next
+}
+function planDraw() {
+  const next = planned(), cells = next.flatMap((t, i) => daysOf(t, P.from + i)), day = (i) => addDays(START, i * LENGTH), end = addDays(day(P.from + next.length), -1)
+  const list = (k, label, pic) => `<section class="${k}"><h2><span class="cut">${esc(label)}</span><span class="s soft" style="font-weight:400">${n(P.lists[k].filter((p) => !P.out.has(p)).length, 'person').replace('persons', 'people')}</span></h2><ol>${P.lists[k].map((p, i, all) => { const out = P.out.has(p), only = !out && all.filter((x) => !P.out.has(x)).length === 1
+    return `<li class="${out ? 'out' : ''}"><label><input type="checkbox" data-in="${p}" ${out ? '' : 'checked'} ${only ? 'disabled' : ''}><span class="cut">${NAMES[p]}</span></label><button data-move="${k},${i},-1" aria-label="Move ${first(p)} up" ${i ? '' : 'disabled'}>${icon('<path d="m18 15-6-6-6 6"/>')}</button><button data-move="${k},${i},1" aria-label="Move ${first(p)} down" ${i < all.length - 1 ? '' : 'disabled'}>${icon('<path d="m6 9 6 6 6-6"/>')}</button></li>` }).join('')}</ol>${pic ?? ''}</section>`
+  const rounds = next.reduce((r, t, i) => { if (r.at(-1)?.k !== t.order[0]) r.push({ k: t.order[0], a: i, n: 0 }); r.at(-1).n++; return r }, [])
+  const lost = days.filter((d) => d.turn >= P.from && d.who !== d.planned), hit = new Set(cells.filter((d) => d.pic < 5 && hits(d.who, d.day).length).map((d) => d.turn + '-' + d.pic)).size
+  const each = {}; cells.filter((d) => d.pic < 4).forEach((d) => { each[d.who] = (each[d.who] || 0) + 1 }); const least = Math.min(...Object.values(each)), most = Math.max(...Object.values(each))
+  const later = PLANNED.map((_, i) => i).filter((i) => day(i) > TODAY), x = $('#plan ol.all')?.scrollTop
+  $('#plan').innerHTML = `<form method="dialog"><h1 id="plan-title">Plan rotation</h1>
+    <div class="pf"><label>Start<select id="plan-from">${later.map((i) => `<option value="${i}" ${i === P.from ? 'selected' : ''}>${show(day(i), WDD)}</option>`).join('')}<option value="${PLANNED.length}" ${P.from === PLANNED.length ? 'selected' : ''}>${show(day(PLANNED.length), WDD)}, after the current plan</option></select></label>
+      <label>Length<select id="plan-rounds">${[1, 2, 3, 4, 5, 6].map((r) => `<option value="${r}" ${r === P.rounds ? 'selected' : ''}>${n(r, 'round')}${r === 3 ? ', each team is PIC1 once' : ''}</option>`).join('')}</select></label>
+      <label>PIC5, every day<select id="plan-five">${ADMINS.filter((p) => !P.lists.any.includes(p) || P.out.has(p)).map((p) => `<option value="${p}" ${p === P.five ? 'selected' : ''}>${NAMES[p]}</option>`).join('')}</select></label></div>
+    <div class="pl">${Object.entries(TEAMS).map(([k, l]) => list(k, l)).join('')}${list('any', 'PIC4')}</div>
+    <div class="pr"><div><h2>New plan, ${span(day(P.from), end)}</h2><ul class="rounds">${rounds.map((r) => `<li><span class="b">${span(day(P.from + r.a), addDays(day(P.from + r.a + r.n), -1))}</span><span class="${r.k}"><i class="dotc"></i>${esc(TEAMS[r.k])} is PIC1</span><span class="soft">${n(r.n, 'turn')}</span></li>`).join('')}</ul></div>
+      <ul class="facts"><li>${least === most ? `Each member is on call for ${n(least, 'day')}` : `Each member is on call for ${least} to ${most} days`}</li><li class="${hit ? 'warn' : ''}">${hit ? `${n(hit, 'clash')} with the work planned so far` : 'No clashes with the work planned so far'}</li>${P.from < PLANNED.length ? `<li>Replaces the current plan from ${show(day(P.from), MD)}</li>` : ''}${lost.length ? `<li class="warn">Overwrites ${n(lost.length, 'day')} changed by hand: ${lost.slice(0, 3).map((d) => `${first(d.who)} on ${show(d.day, MD)}`).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}</li>` : ''}</ul></div>
+    <button type="button" class="btn xs" data-all aria-expanded="${P.all}">${P.all ? 'Hide' : 'Show'} all ${next.length} turns</button>
+    ${P.all ? `<ol class="all" tabindex="0" aria-label="All turns of the new plan">${next.map((t, i) => `<li><span class="b">${span(day(P.from + i), addDays(day(P.from + i), 2))}</span>${daysOf(t, i).slice(0, 4).map((d) => `<span class="row" style="gap:6px">${chip(d, 'xs')}<span class="cut">${first(d.who)}</span></span>`).join('')}</li>`).join('')}</ol>` : ''}
+    <div class="row pe"><button class="btn">Cancel</button><button class="btn main" type="button" data-plan-save>Save and notify everyone</button></div></form>`
+  if (x && $('#plan ol.all')) $('#plan ol.all').scrollTop = x
+}
+function planClick(e) {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.move) { const [k, i, by] = b.dataset.move.split(','), l = P.lists[k], a = +i, c = a + +by; [l[a], l[c]] = [l[c], l[a]]; planDraw(); ($(`#plan [data-move="${k},${c},${by}"]:not(:disabled)`) || $(`#plan [data-move="${k},${c},${-by}"]`))?.focus() }
+  else if ('all' in b.dataset) { P.all = !P.all; planDraw(); $('#plan [data-all]').focus() }
+  else if ('planSave' in b.dataset) {
+    const next = planned(), at0 = days.findIndex((d) => d.turn >= P.from); PLANNED = [...PLANNED.slice(0, P.from), ...next]
+    days.splice(at0 < 0 ? days.length : at0, days.length, ...next.flatMap((t, i) => daysOf(t, P.from + i)))
+    Object.keys(POOLS).forEach((k) => { POOLS[k] = P.lists[k] }); PIC4.splice(0, 9, ...P.lists.any); findRounds(); discard(); sel = null; $('#plan').close(); draw(); toast('Saved. Everyone in the plan gets a notification.')
+  }
+}
+function planChange(e) {
+  const t = e.target, id = t.id, who = t.dataset.in
+  if (id === 'plan-from') P.from = +t.value; else if (id === 'plan-rounds') P.rounds = +t.value; else if (id === 'plan-five') P.five = t.value
+  else if (who) { if (t.checked) P.out.delete(who); else P.out.add(who) }
+  planDraw(); (id ? $('#' + id) : $(`#plan [data-in="${who}"]`))?.focus()
+}
+
+// --- E. On-call in the app's calendars ---
+let cv = 'week', anchor = TODAY, ws = null, duty = true, how = 'line', side = null
+const HOW = { line: 'One line', rows: 'A row per PIC', events: 'All-day events' }
+// The on-call row follows the calendar's own filters: the workspace and the assignee.
+// One person: their turns in any place. One workspace: its team only. Otherwise PIC1 to PIC4.
+const inCal = (d) => d.pic < 5 && (person ? whoNow(d) === person : !ws || d.team === ws)
+/** Days in a row with the same people on call, split where a day was traded. The month only has room for the first. */
+function segments(cols, firstOnly) {
+  const out = []
+  cols.forEach((c, i) => {
+    const list = days.filter((d) => d.day === c && inCal(d)).slice(0, firstOnly ? 1 : 5); if (!list.length) return
+    const key = list.map((d) => d.turn + '.' + d.pic + whoNow(d)).join(), last = out.at(-1)
+    if (last?.key === key && last.b === i) { last.b++; last.all.push(...list) } else out.push({ key, a: i, b: i + 1, list, all: [...list] })
+  })
+  return out
+}
+const flagged = (list) => own(list) && clashesOf(list.filter((d) => own([d]))).length ? TRI : ''
+const box = (a, b, n) => `left:calc(${a / n * 100}% + 2px);width:calc(${(b - a) / n * 100}% - 4px)`
+const label = (t) => `${t.env ? `[${t.env}] ` : ''}${t.k} ${esc(t.title)}`
+const open = (d) => `data-turn-panel="${d.turn},${d.day}"`
+/** Lowest free lane over all the days an item covers, as in web/src/lib/calendarLayout.ts. */
+function lanesOf(items) {
+  const ends = []
+  for (const p of items.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a))) { let l = ends.findIndex((e) => e <= p.a); if (l < 0) l = ends.push(0) - 1; ends[l] = p.b; p.lane = l }
+  return items
+}
+const calTasks = () => TASKS.filter((t) => t.from && t.to && t.type !== 'project' && (!ws || t.ws === ws) && (!person || t.who.includes(person)) && canSee(t))
+const dutyRuns = (cols) => [1, 2, 3, 4].flatMap((p) => runs(days.filter((d) => d.pic === p && cols.includes(d.day) && inCal(d)))).map((r) => ({ a: diff(cols[0], r[0].day), b: diff(cols[0], r.at(-1).day) + 1, r }))
+const runBar = (x, n, top) => `<button class="oc-run ${css(x.r[0])}" ${open(x.r[0])} style="top:${top}px;${box(x.a, x.b, n)}"><b>${x.r[0].pic}</b><span class="cut">${you(whoNow(x.r[0]))}</span>${flagged(x.r)}</button>`
+
+function timeGrid(cols) {
+  const n = cols.length, from = cols[0], tasks = calTasks(), segs = duty ? segments(cols) : [], bars = duty ? dutyRuns(cols) : []
+  const bg = (h) => cols.map((d, i) => `<div class="colb ${d === TODAY ? 'now' : ''}" style="left:${i / n * 100}%;width:${100 / n}%${h ? `;height:${h}px` : ''}"></div>`).join('')
+  let top = ''
+  if (duty && how === 'line') {
+    const text = (s) => person ? `<span>${chip(s.list[0], 'xs')}${person === view ? 'You are on call' : first(person) + ' is on call'}, PIC${s.list[0].pic}${flagged(s.all)}</span>`
+      : (n === 1 ? days.filter((d) => d.day === cols[0] && (inCal(d) || (d.pic === 5 && !ws))) : s.list).map((d) => `<span class="${whoNow(d) === view ? 'you' : d.pic === 1 ? 'b' : ''}">${chip(d, 'xs')}${you(whoNow(d))}${flagged(s.all.filter((x) => x.pic === d.pic))}</span>`).join('')
+    top = `<div class="gr" style="border-bottom:1px solid var(--line)"><div class="lab">on call</div><div class="oc-row" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${bg()}${segs.map((s) => `<button class="oc-seg" ${open(s.list[0])} style="grid-column:${s.a + 1}/${s.b + 1}" aria-label="On call ${span(s.all[0].day, s.all.at(-1).day)}: ${s.list.map((d) => `PIC${d.pic} ${first(whoNow(d))}`).join(', ')}">${text(s)}</button>`).join('') || `<span class="s soft" style="grid-column:1/-1;padding:3px 10px">${person === view ? 'You are' : person ? first(person) + ' is' : 'Nobody is'} not on call ${n === 1 ? 'this day' : 'this week'}</span>`}</div></div>`
+  }
+  if (duty && how === 'rows') {
+    const pics = [...new Set(bars.map((b) => b.r[0].pic))], h = Math.max(1, pics.length) * 19 + 5
+    top = `<div class="gr" style="border-bottom:1px solid var(--line)"><div class="lab">on call</div><div class="rel" style="height:${h}px">${bg(h)}${bars.map((x) => runBar(x, n, 3 + pics.indexOf(x.r[0].pic) * 19)).join('')}</div></div>`
+  }
+  const allDay = lanesOf([...tasks.filter((t) => t.type === 'daily' && diff(from, t.from) < n && diff(from, t.to) > 0).map((t) => ({ a: Math.max(0, diff(from, t.from)), b: Math.min(n, diff(from, t.to)), t })), ...(how === 'events' ? bars : [])])
+  const hidden = cols.map((_, i) => allDay.filter((x) => x.lane > 2 && x.a <= i && x.b > i).length), h = Math.max(1, Math.min(3, Math.max(0, ...allDay.map((x) => x.lane + 1)))) * 22 + (hidden.some(Boolean) ? 18 : 0) + 6
+  const timed = (d, i) => place(tasks.filter((t) => t.type === 'hourly' && t.from.slice(0, 10) === d)).map(({ t, more, a, b, col, of }) => {
+    const pos = `top:${a * 48 + 1}px;height:${Math.max((b - a) * 48 - 2, 18)}px;left:calc(${(i + col / of) / n * 100}% + 1px);width:calc(${100 / n / of}% - 3px)`
+    if (more) return `<button class="ev timed more" style="${pos}" data-more="${more.map((x) => x.k).join()}"><b>+${more.length} more</b></button>`
+    const c = duty ? onCallFor(t).filter((x) => own([x])) : []
+    return `<button class="ev timed hourly ${c.length ? 'hit' : ''}" data-task="${t.k}" title="${label(t)}" style="${pos}"><span class="block">${time(t)}</span><span class="block">${label(t)}</span>${c.length ? `<span class="oc">${c.map((x) => `${you(whoNow(x))}: PIC${x.pic}`).join(', ')}</span>` : ''}</button>` }).join('')
+  return `<div class="tg"><div class="top"><div class="gr" style="border-bottom:1px solid var(--line)"><div></div><div class="dn">${cols.map((d) => `<div class="${d === TODAY ? 'now' : ''}">${n === 1 ? show(d, LONG) : show(d, WD) + ' ' + Number(d.slice(8))}</div>`).join('')}</div></div>${top}
+      <div class="gr" style="border-bottom:2px solid var(--line)"><div class="lab">all-day</div><div class="rel" style="height:${h}px">${bg(h)}${allDay.filter((x) => x.lane < 3).map((x) => x.r ? runBar(x, n, 3 + x.lane * 22).replace('height', 'h').replace('style="', 'style="height:19px;') : `<button class="ev daily cut" data-task="${x.t.k}" title="${label(x.t)}" style="top:${3 + x.lane * 22}px;height:19px;${box(x.a, x.b, n)}">${label(x.t)}</button>`).join('')}${hidden.map((x, i) => x ? `<button class="more-n" style="bottom:2px;left:calc(${i / n * 100}% + 2px)" data-day-more="${cols[i]}">+${x} more</button>` : '').join('')}</div></div></div>
+    <div class="gr"><div class="rel">${[...Array(23).keys()].map((x) => `<span class="abs s soft" style="right:8px;font-size:11px;transform:translateY(-50%);top:${(x + 1) * 48}px">${clock(x + 1)}</span>`).join('')}</div><div class="hours">${cols.map((d, i) => `<div class="hcol ${d === TODAY ? 'now' : ''}" data-slot="${d}" style="left:${i / n * 100}%;width:${100 / n}%">${d === TODAY ? `<div class="nowh" style="top:${at(TODAY, NOW) * 1152}px"></div>` : ''}</div>`).join('')}${cols.map(timed).join('')}</div></div></div>`
+}
+/** Overlapping tasks side by side, four at most, as in calendarLayout.ts. */
+function place(tasks) {
+  const out = []; let group = [], ends = [], until = -1
+  const flush = () => { const wide = ends.length > 4; for (const g of group) if (!wide || g.col < 3) out.push({ ...g, of: Math.min(4, ends.length) }); if (wide) { const rest = group.filter((g) => g.col > 2); out.push({ more: rest.map((g) => g.t), a: Math.min(...rest.map((g) => g.a)), b: Math.max(...rest.map((g) => g.b)), col: 3, of: 4 }) } group = []; ends = [] }
+  for (const t of [...tasks].sort((x, y) => x.from < y.from ? -1 : x.from > y.from ? 1 : x.to > y.to ? -1 : 1)) {
+    const base = t.from.slice(0, 10), a = at(base, t.from) * 24, b = Math.min(24, at(base, t.to) * 24); if (a >= until && group.length) flush()
+    let col = ends.findIndex((e) => e <= a); if (col < 0) col = ends.push(b) - 1; else ends[col] = b
+    until = group.length ? Math.max(until, b) : b; group.push({ t, a, b, col })
+  }
+  if (group.length) flush()
+  return out
+}
+function monthGrid() {
+  const from = monday(anchor.slice(0, 8) + '01'), tasks = calTasks(), extra = duty && how === 'rows' ? 4 * 19 : 0, out = (d) => d.slice(0, 7) !== anchor.slice(0, 7)
+  return `<div><div class="mhead">${range(from, 7).map((d) => `<div>${show(d, WD)}</div>`).join('')}</div>${[...Array(6).keys()].map((w) => {
+    const cols = range(addDays(from, w * 7), 7), segs = duty && how === 'line' ? segments(cols, true) : [], bars = duty && how !== 'line' ? dutyRuns(cols) : []
+    const items = lanesOf([...tasks.filter((t) => diff(cols[0], t.from) < 7 && (t.type === 'daily' ? diff(cols[0], t.to) > 0 : t.from.slice(0, 10) >= cols[0])).map((t) => { const a = Math.max(0, diff(cols[0], t.from)); return { a, b: t.type === 'daily' ? Math.min(7, diff(cols[0], t.to)) : a + 1, t } }), ...(how === 'events' ? bars : [])])
+    const hidden = cols.map((_, i) => items.filter((x) => x.lane > 2 && x.a <= i && x.b > i).length), y = (l) => 25 + extra + l * 20
+    const more = (s, k) => { const d = addDays(k < 0 ? s.all[0].day : s.all.at(-1).day, k); return s.list[0].turn === days.find((x) => x.day === d)?.turn && segments([d], true)[0]?.key === s.key }
+    return `<div class="cw" style="height:${104 + extra}px">${cols.map((d, i) => `<div class="cell ${out(d) ? 'out' : ''}"></div>`).join('')}${cols.map((d, i) => `<button class="num ${d === TODAY ? 'today' : out(d) ? 'out' : ''}" style="right:calc(${(6 - i) / 7 * 100}% + 5px)" data-cal-day="${d}" aria-label="Open ${show(d, LONG)}">${Number(d.slice(8))}</button>`).join('')}
+      ${segs.map((s) => { const d = s.list[0], p = whoNow(d); return `<button class="head-band ${color(d)} ${p === view ? 'mine' : ''} ${s.a === 0 && more(s, -1) ? 'l' : ''} ${s.b === 7 && more(s, 1) ? 'r' : ''}" ${open(d)} style="${box(s.a, s.b, 7)}" aria-label="On call ${span(s.all[0].day, s.all.at(-1).day)}, first ${first(p)}">${chip(d, 'xs')}<span class="nm cut">${you(p)}</span>${flagged(s.all)}</button>` }).join('')}
+      ${how === 'rows' ? bars.map((x) => runBar(x, 7, 25 + (x.r[0].pic - 1) * 19)).join('') : ''}
+      ${items.filter((x) => x.lane < 3).map((x) => x.r ? runBar(x, 7, y(x.lane)) : `<button class="ev cut ${x.t.type === 'daily' ? 'daily' : 'dot'} ${duty && x.t.type === 'hourly' && onCallFor(x.t).some((d) => own([d])) ? 'hit' : ''}" data-task="${x.t.k}" title="${label(x.t)}" style="top:${y(x.lane)}px;height:18px;line-height:18px;${box(x.a, x.b, 7)}">${x.t.type === 'daily' ? label(x.t) : `<span class="soft">${x.t.from.slice(11)}</span> ${esc(x.t.title)}`}</button>`).join('')}
+      ${hidden.map((x, i) => x ? `<button class="more-n" style="top:${y(3) - 1}px;left:calc(${i / 7 * 100}% + 2px)" data-day-more="${cols[i]}">+${x} more</button>` : '').join('')}</div>` }).join('')}</div>`
+}
+function agenda() {
+  const tasks = calTasks()
+  return `<div class="ag">${range(monday(anchor), 7).map((d) => {
+    const rows = tasks.filter((t) => t.from < addDays(d, 1) + 'T00:00' && t.to > d + 'T00:00').sort((a, b) => (a.type === 'hourly') - (b.type === 'hourly') || (a.from < b.from ? -1 : 1)), line = duty ? days.filter((x) => x.day === d && (inCal(x) || (x.pic === 5 && !ws && !person))) : []
+    if (!rows.length && !line.length) return ''
+    return `<section><h3 class="${d === TODAY ? 'now' : ''}"><span>${show(d, { weekday: 'long' })}</span><span class="soft" style="font-weight:400">${show(d, { month: 'long', day: 'numeric', year: 'numeric' })} · ${n(rows.length, 'task')}</span></h3>
+      ${line.length ? `<button class="oc-line" ${open(line[0])}><span class="t">on call</span>${line.map((x) => `<span class="${whoNow(x) === view ? 'you' : x.pic === 1 ? 'b' : ''}">${chip(x, 'xs')}${you(whoNow(x))}</span>`).join('')}</button>` : ''}
+      ${rows.map((t) => { const c = duty ? onCallFor(t).filter((x) => own([x])) : []; return `<button class="tr" data-task="${t.k}"><span class="t">${t.type === 'hourly' ? time(t) : 'all day'}</span><i style="background:${t.type === 'hourly' ? '#8b5cf6' : '#0ea5e9'}"></i><span class="cut" style="flex:1">${label(t)}</span>${c.map((x) => `<span class="tag">${TRI}${you(whoNow(x))}: PIC${x.pic}</span>`).join('')}<span class="st">${t.st.replace('_', ' ')}</span></button>` }).join('')}</section>` }).join('')}</div>`
+}
+function sidePanel() {
+  if (!side) return ''
+  const head = (t, s) => `<header><div class="cut"><h2 class="cut">${t}</h2><p class="s soft">${s}</p></div><button class="x" data-close aria-label="Close">✕</button></header>`
+  const rows = (l) => `<ul class="list">${l.map((t) => `<li><button data-task="${t.k}"><span class="s soft">${t.type === 'hourly' ? show(t.from, WD) + ' ' + time(t) : 'all day'} · ${t.k}</span><span class="block cut">${esc(t.title)}</span></button></li>`).join('')}</ul>`
+  if (side.turn !== undefined) {
+    const all = [1, 2, 3, 4, 5].flatMap((p) => runs(turnDays(side.turn, p))), one = all.flat(), bad = one.filter((d) => own([d])).flatMap((d) => clash(d).map((t) => [d, t])).filter(([d, t], i, l) => l.findIndex((x) => x[1] === t && whoNow(x[0]) === whoNow(d)) === i)
+    return `<aside class="card gp">${head(`On call, ${span(one[0].day, one.filter((d) => d.pic === 1).at(-1).day)}`, 'Handover at midnight')}<ol class="list">${all.map((r) => `<li><div class="row" style="display:flex">${chip(r[0])}<span class="cut"><span class="b">${whoNow(r[0]) === view ? 'You' : NAMES[whoNow(r[0])]}</span>${r.length < 3 ? ` <span class="s soft">${show(r[0].day, WD)}${r.length > 1 ? '–' + show(r.at(-1).day, WD) : ''}</span>` : ''}${r[0].pic < 4 ? `<span class="s soft block cut">${esc(TEAMS[r[0].team])}</span>` : ''}</span></div></li>`).join('')}</ol>
+      ${bad.length ? `<div class="tip"><p class="b">Important work in this turn</p>${bad.map(([d, t]) => `<p class="s">${you(whoNow(d))}: ${esc(t.title)}, ${show(t.from, WD)} ${time(t)}</p>`).join('')}</div>` : ''}<div style="padding:12px;border-top:1px solid var(--line)"><button class="btn" style="width:100%" data-goto="${side.turn},0">Open in On-Call</button></div></aside>`
+  }
+  if (side.k) { const t = TASKS.find((x) => x.k === side.k), span1 = t.type === 'hourly' ? [t.from.slice(0, 10)] : range(t.from, diff(t.from, t.to)), who = t.who.map((p) => [p, runs(days.filter((d) => span1.includes(d.day) && whoNow(d) === p && d.pic < 5))])
+    return `<aside class="card gp">${head(esc(t.title), `${t.k} · ${t.type === 'hourly' ? `${show(t.from, WDD)}, ${time(t)}` : span(t.from, addDays(t.to, -1))} · ${t.pri} priority`)}<ul class="list">${who.map(([p, r]) => `<li><div><span class="b">${p === view ? 'You' : NAMES[p]}</span>${duty && r.length ? `<span class="s block ${important(t) && own(r[0]) ? 'warn b' : 'soft'}">On call as PIC${r[0][0].pic}${t.type === 'hourly' ? ' that day' : `, ${span(r[0][0].day, r[0].at(-1).day)}`}</span>` : ''}</div></li>`).join('') || '<li><span class="soft">Nobody is assigned</span></li>'}</ul></aside>` }
+  return `<aside class="card gp">${head(side.title, n(side.list.length, 'task'))}${rows(side.list)}</aside>`
+}
+function calendar() {
+  const from = cv === 'day' ? anchor : monday(anchor), to = addDays(from, 6), move = { day: 1, week: 7, agenda: 7 }[cv]
+  const title = cv === 'day' ? show(anchor, { ...LONG, year: 'numeric' }) : cv === 'month' ? show(anchor, MY) : `${show(from, MD)} – ${from.slice(0, 7) === to.slice(0, 7) ? Number(to.slice(8)) : show(to, MD)}, ${to.slice(0, 4)}`
+  const current = cv === 'day' ? anchor === TODAY : cv === 'month' ? anchor.slice(0, 7) === TODAY.slice(0, 7) : from === monday(TODAY)
+  const header = ws ? `<div><h1>${esc(TEAMS[ws])}</h1><p class="s soft">${ws}</p></div><div class="tabs push"><button data-inert>${I.board}Board</button><button data-inert>${I.gantt}Timeline</button><span aria-current="page">${I.cal}Calendar</span></div>` : '<div><h1>Calendar</h1><p class="s soft">All workspaces</p></div>'
+  return shell(ws ? 'ws-' + ws : 'cal', header, `<div class="row wrap" style="gap:8px 18px">${personSelect('All assignees', ws ? [ws] : undefined)}<button class="switch" role="switch" aria-checked="${duty}" data-duty-switch><i></i>On call</button></div>
+    <div class="cal"><section class="card"><div class="bar"><button class="btn ghost" data-cal="${-(move || 0)}" aria-label="Previous">${I.left}</button><button class="btn ghost" data-cal="${move || 0}" data-next aria-label="Next">${I.right}</button><button class="btn" data-cal-today ${current ? 'disabled' : ''}>Today</button><h2>${title}</h2><span class="seg">${['month', 'week', 'day', 'agenda'].map((v) => `<button ${pressed(v === cv)} data-cv="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
+      <div class="scroll">${cv === 'month' ? monthGrid() : cv === 'agenda' ? agenda() : timeGrid(cv === 'day' ? [anchor] : range(from, 7))}</div></section>${sidePanel()}</div>`)
+}
+
+// --- New task: says who is on call while you choose the person ---
+let draftTask = null
+function taskNote() {
+  const t = draftTask, who = $('#nt-who').value, pri = $('#nt-pri').value, d = onDay(who, t.day), big = ['high', 'urgent'].includes(pri)
+  const mine = Object.keys(POOLS).find((k) => POOLS[k].includes(who)), free = (mine ? POOLS[mine] : []).filter((p) => p !== who && !(onDay(p, t.day)?.pic < 5) && !booked(p, t.day).some((x) => x.a < t.h + 1 && t.h < x.b))
+  const busy = d && d.pic < 5
+  $('#nt-note').className = 'note ' + (busy && big ? '' : 'ok')
+  $('#nt-note').innerHTML = busy ? `<b>${you(who)} ${who === view ? 'are' : 'is'} on call as PIC${d.pic} that day.</b> ${big ? 'This will show up as a clash.' : 'At this priority it won’t show up as a clash.'}${free.length ? ` Free then and not on call: ${free.slice(0, 3).map(you).join(', ')}${free.length > 3 ? ` and ${free.length - 3} more` : ''}.` : ''}` : `${you(who)}${who === view ? ' are' : ' is'} not on call that day.`
+}
+function newTask(day, h) {
+  draftTask = { day, h: Math.min(h, 23) }
+  const d = $('#task') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'task' })), teams = Object.keys(POOLS).filter((k) => !ws || k === ws).filter((k) => admin() || k === 'APP')
+  const turn = days.find((x) => x.day === day && x.pic < 4 && teams.includes(x.team)), start = person || (turn ? whoNow(turn) : view)
+  d.innerHTML = `<form method="dialog" style="display:grid;gap:12px"><div><h1>New task</h1><p class="soft">${show(day, WDD)}, ${clock(draftTask.h)}–${draftTask.h === 23 ? '00:00' : clock(draftTask.h + 1)}</p></div><label>Title<input value="" placeholder="What needs to be done?"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Assignee<select id="nt-who">${[...new Set([start, ...teams.flatMap((k) => POOLS[k]), ...PIC4])].map((p) => `<option value="${p}" ${p === start ? 'selected' : ''}>${NAMES[p]}</option>`).join('')}</select></label><label>Priority<select id="nt-pri"><option value="medium">Medium</option><option value="high" selected>High</option><option value="urgent">Urgent</option></select></label></div><p id="nt-note" role="status"></p><div class="row" style="justify-content:flex-end"><button class="btn">Cancel</button><button class="btn main" value="ok">Create</button></div></form>`
+  d.onchange = taskNote; d.onclose = () => d.returnValue === 'ok' && toast('The mockup doesn’t save tasks.'); d.returnValue = ''
+  d.showModal(); taskNote()
+}
+
+// --- the bar around the app ---
+const HOW_WHY = {
+  line: 'One thin row above the tasks, showing who is on call and where it clashes. It follows the calendar’s own filters: everyone, one person or one workspace. Click it for details, or click an empty hour to see the warning while planning a task.',
+  rows: 'Each PIC gets its own row. Turns are easier to follow, but it takes three to four times the height in every week.',
+  events: 'On-call as ordinary all-day events. The least work to build, but only three all-day rows fit, so in a busy week on-call itself disappears into “+N more”.',
+}
+const WHY = {
+  schedule: 'The spreadsheet, one row per turn. The current round is open; click another to open it. Filter by person instead of scrolling through three months.',
+  month: 'The same turns on a calendar, with yours outlined. It prints on one page.',
+  clashes: 'A to-do list of turns that fall on important work. Each one comes with swaps that are free of clashes for both people.',
+  people: 'One team at a time, so 10–11 people fit on the screen. On-call turns and important work share one time axis.',
+}
+function draw() {
+  const el = document.activeElement, key = el?.dataset && ['duty', 'open', 'give', 'pick', 'round', 'cv', 'nav', 'tab'].find((k) => el.dataset[k]), val = key && el.dataset[key]
+  const x = $('.grid')?.scrollLeft, y = $('.tg')?.scrollTop, had = !!$('.tg')
+  $('#root').innerHTML = `<header class="mock"><nav aria-label="Mockup"><span>Mockup</span><button data-page="oncall" ${page === 'oncall' ? 'aria-current="page"' : ''}>On-Call page</button><button data-page="cal" ${page === 'cal' ? 'aria-current="page"' : ''}>On-call in the calendars</button></nav><label class="push">View as <select class="sel" id="view"><option value="omar" ${view === 'omar' ? 'selected' : ''}>Omar (admin)</option><option value="arif" ${view === 'arif' ? 'selected' : ''}>Arif (member)</option></select></label></header>
+    <div class="why"><p>${page === 'cal' ? HOW_WHY[how] : WHY[tab]}</p>${page === 'cal' ? `<span class="row push">Show on-call as <span class="seg">${Object.entries(HOW).map(([k, l]) => `<button ${pressed(k === how)} data-how="${k}">${l}</button>`).join('')}</span></span>` : ''}</div>${page === 'cal' ? calendar() : oncall()}`
+  if (x && $('.grid')) $('.grid').scrollLeft = x
+  if ($('.tg')) $('.tg').scrollTop = had ? y : 7 * 48 - 12
+  if (val) $$(`[data-${key}]`).find((b) => b.dataset[key] === val)?.focus({ preventScroll: true })
+}
+let timer
+function toast(text) { $('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text; document.body.append(t); clearTimeout(timer); timer = setTimeout(() => t.remove(), 3000) }
+const discard = () => { drafts = []; before = [] }
+const go = (p) => { page = p; sel = null; side = null; person = ''; if (p === 'cal') discard(); scrollTo(0, 0) }
+/** Opens a turn on the Schedule tab; with a PIC, ready to change. */
+function showTurn(turn, pic) {
+  if (page !== 'oncall') go('oncall')
+  tab = 'schedule'; person = ''; wide = false; sel = pic && admin() ? { turn, pic } : null; rounds.add(ROUNDS.findIndex((r) => r.all.includes(turn))); draw()
+  $(`[data-turn="${turn}"]`)?.scrollIntoView({ block: 'center' })
+}
+
+document.addEventListener('click', (e) => {
+  const slot = e.target.closest('[data-slot]'); if (slot && e.target === slot) return newTask(slot.dataset.slot, Math.floor((e.clientY - slot.getBoundingClientRect().top) / 48))
+  const b = e.target.closest('button'); if (!b || b.closest('dialog')) return
+  const s = b.dataset
+  if (s.page) { go(s.page); if (s.page === 'cal') ws = null }
+  else if (s.nav) { if (s.nav === 'oncall') { if (page !== 'oncall') go('oncall') } else { go('cal'); ws = s.nav.startsWith('ws-') ? s.nav.slice(3) : null } }
+  else if (s.tab) { tab = s.tab; sel = null }
+  else if (s.how) { how = s.how; if (cv === 'agenda') cv = 'week' }
+  else if (s.round) { const k = +s.round; if (rounds.has(k)) rounds.delete(k); else rounds.add(k) }
+  else if ('older' in s) older = !older
+  else if (s.open) { const [turn, pic] = s.open.split(',').map(Number); sel = sel?.turn === turn && sel.pic === pic ? null : { turn, pic }; wide = false }
+  else if ('wide' in s) wide = !wide
+  else if (s.give) { const [d, pic, to] = s.give.split(','); give([cell(d, +pic)], to) }
+  else if (s.swap) { const [turn, pic, to] = s.swap.split(','); swapTurns(+turn, +pic, to) }
+  else if ('even' in s) { const x = evenOut(); give([x.d], x.gave) }
+  else if ('undo' in s) drafts = before.pop() ?? []
+  else if ('save' in s) { drafts.forEach((d) => { cell(d.day, d.pic).who = d.to }); discard(); sel = null; draw(); return toast('Saved. Everyone affected gets a notification.') }
+  else if (s.unit) unit = s.unit
+  else if (s.team) team = s.team
+  else if (s.pfrom) pFrom = addDays(pFrom, +s.pfrom)
+  else if ('jobs' in s) allJobs = !allJobs
+  else if (s.pick) { if (day !== s.pick) sel = null; day = s.pick }
+  else if (s.month) { month = addMonths(month, +s.month); sel = null }
+  else if ('print' in s) return print()
+  else if (s.cv) { cv = s.cv; side = null }
+  else if (s.cal) { anchor = cv === 'month' ? addMonths(anchor, 'next' in s ? 1 : -1) : addDays(anchor, +s.cal); side = null }
+  else if ('calToday' in s) { anchor = TODAY; side = null }
+  else if (s.calDay) { anchor = s.calDay; cv = 'day'; side = null }
+  else if ('dutySwitch' in s) duty = !duty
+  else if (s.turnPanel) side = { turn: +s.turnPanel.split(',')[0] }
+  else if (s.task) { if (page !== 'cal') return toast('In the app, this opens the task.'); side = { k: s.task } }
+  else if (s.more) side = { title: 'More tasks', list: s.more.split(',').map((k) => TASKS.find((t) => t.k === k)) }
+  else if (s.dayMore) side = { title: show(s.dayMore, LONG), list: calTasks().filter((t) => t.from < addDays(s.dayMore, 1) + 'T00:00' && t.to > s.dayMore + 'T00:00') }
+  else if ('close' in s) side = null
+  else if (s.goto) return showTurn(...s.goto.split(',').map(Number))
+  else if ('inert' in s) return toast('This page stays as it is today.')
+  else if ('plan' in s) return openPlan()
+  else return
+  draw()
+})
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'view') { view = e.target.value; discard(); sel = null; side = null; person = ''; if (ws && !admin() && !MAY_SEE[view].includes(ws)) ws = null; draw() }
+  if (e.target.id === 'person') { person = e.target.value; side = null; sel = null; draw() }
+})
+// People: swap turns or give a day, by dragging or with the arrow keys.
+const drop2 = (day, pic, to) => { const d = cell(day, pic); if (unit === 'day') give([d], to); else swapTurns(d.turn, pic, to); draw() }
+document.addEventListener('keydown', (e) => {
+  const d = e.target.dataset?.duty; if (!d || !['ArrowUp', 'ArrowDown'].includes(e.key)) return
+  e.preventDefault(); const [day, pic] = d.split(','), c = cell(day, +pic), m = mates(c), to = m[m.indexOf(whoNow(c)) + (e.key === 'ArrowDown' ? 1 : -1)]
+  if (to) drop2(day, +pic, to)
+})
+let drag = null
+document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('[data-duty]'); if (b && !e.button) { const [day, pic] = b.dataset.duty.split(','); drag = { b, day, pic: +pic, x: e.clientX, y: e.clientY } } })
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return
+  if (!drag.el) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return
+    const c = cell(drag.day, drag.pic); drag.ok = mates(c).filter((p) => p !== whoNow(c))
+    drag.el = Object.assign(document.createElement('div'), { className: 'float ' + css(c), textContent: unit === 'day' ? `PIC${c.pic}, ${show(c.day, WDD)}` : 'Swap turns with…' }); document.body.append(drag.el)
+    $('.grid').classList.add('dragging'); drag.b.classList.add('moving'); $$('.ln[data-person]').forEach((l) => l.classList.toggle('ok', drag.ok.includes(l.dataset.person) || l.contains(drag.b)))
+  }
+  drag.el.style.left = e.clientX + 'px'; drag.el.style.top = e.clientY + 'px'
+  const l = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ln[data-person]'); $$('.ln.over').forEach((x) => x.classList.remove('over')); drag.to = l && drag.ok.includes(l.dataset.person) ? l.dataset.person : null; if (drag.to) l.classList.add('over')
+})
+const drop = (ok) => { if (!drag) return; const { el, to, day, pic, b } = drag; drag = null; if (!el) return; el.remove(); $('.grid').classList.remove('dragging'); b.classList.remove('moving'); $$('.ln.over').forEach((x) => x.classList.remove('over')); if (ok && to) drop2(day, pic, to) }
+document.addEventListener('pointerup', () => drop(true)); document.addEventListener('pointercancel', () => drop(false))
+draw()
+</script>
+</body>
+</html>
