@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import clsx from 'clsx'
 import { formatISO, startOfWeek } from 'date-fns'
-import { AlertTriangle, BarChart3, CalendarDays, Eye, Download, FolderKanban, GanttChart, KanbanSquare, Loader2, LogOut, Plus, Search, Settings, Target, Trash2, Upload, Users as UsersIcon } from 'lucide-react'
+import { AlertTriangle, BarChart3, CalendarDays, Eye, Download, FolderKanban, GanttChart, KanbanSquare, Loader2, LogOut, Menu, PhoneCall, Plus, Search, Settings, Target, Trash2, Upload, Users as UsersIcon, X } from 'lucide-react'
 import { ConnectionBanner } from './components/ConnectionBanner'
 import { ImportDialog } from './components/ImportDialog'
 import { NotFound } from './components/NotFound'
 import { NotificationBell } from './components/NotificationBell'
+import { Page } from './components/Page'
 import { SearchProvider, useSearchPalette } from './components/SearchPalette'
 import { TaskModalProvider, useTaskModal } from './components/TaskModal'
 import { Avatar, Button, Field, inputCls, userName } from './components/ui'
@@ -18,16 +19,36 @@ import Board from './views/Board'
 import Calendar from './views/Calendar'
 import Commitments, { OverdueBadge } from './views/Commitments'
 import Gantt from './views/Gantt'
+import OnCall from './views/OnCall'
+import OnCallSettings from './views/OnCallSettings'
 import Reports from './views/Reports'
 import Users from './views/Users'
 
+/** Tailwind's md: the sidebar is always there; below it, it is a drawer. */
+const wide = window.matchMedia('(min-width: 48rem)')
+const useWide = () =>
+  useSyncExternalStore(
+    (changed) => {
+      wide.addEventListener('change', changed)
+      return () => wide.removeEventListener('change', changed)
+    },
+    () => wide.matches,
+  )
+
 export default function App() {
+  const isWide = useWide()
+  const [menu, setMenu] = useState(false)
+  const drawer = menu && !isWide
+  const { key } = useLocation()
+  useEffect(() => setMenu(false), [key, isWide])
+
   return (
     <TaskModalProvider>
       <SearchProvider>
-      <div className="flex h-screen bg-slate-50 text-slate-800">
-        <Sidebar />
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex h-dvh bg-slate-50 text-slate-800">
+        <Sidebar drawer={drawer} bell={isWide} onClose={() => setMenu(false)} />
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden" inert={drawer}>
+          {!isWide && <PhoneBar menuOpen={drawer} onMenu={() => setMenu(true)} />}
           <ConnectionBanner />
           <AuthErrorBanner />
           <div className="min-h-0 flex-1">
@@ -73,6 +94,8 @@ export default function App() {
                   </Page>
                 }
               />
+              <Route path="/oncall" element={<OnCall />} />
+              <Route path="/oncall/settings" element={<OnCallSettings />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </div>
@@ -106,7 +129,41 @@ function AuthErrorBanner() {
   )
 }
 
-function Sidebar() {
+function Logo() {
+  return (
+    <>
+      <img src="/favicon.svg" className="h-7 w-7" alt="" />
+      <span className="text-lg font-semibold tracking-tight text-white">
+        Lajur<span className="text-sky-300">Ops</span>
+      </span>
+    </>
+  )
+}
+
+/** Small screens: opens the sidebar as a drawer, and has the bell instead of it. */
+function PhoneBar({ menuOpen, onMenu }: { menuOpen: boolean; onMenu: () => void }) {
+  const button = useRef<HTMLButtonElement>(null)
+  // When the menu closes, focus returns here, unless a dialog has taken it. It can
+  // still be on something in the menu, which is hidden by now.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    const at = document.activeElement
+    if (wasOpen.current && !menuOpen && (at === document.body || at?.closest('aside'))) button.current?.focus()
+    wasOpen.current = menuOpen
+  }, [menuOpen])
+  return (
+    <div className="flex shrink-0 items-center gap-2 bg-slate-900 px-3 py-1.5">
+      <button ref={button} type="button" className="rounded-md p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white" aria-label="Open menu" aria-expanded={menuOpen} onClick={onMenu}>
+        <Menu size={20} />
+      </button>
+      <Logo />
+      <NotificationBell />
+    </div>
+  )
+}
+
+/** Always there on wide screens; on small ones only while it is open as a drawer. */
+function Sidebar({ drawer, bell, onClose }: { drawer: boolean; bell: boolean; onClose: () => void }) {
   const { data: workspaces = [] } = useWorkspaces()
   const { data: me } = useMe()
   const [creating, setCreating] = useState(false)
@@ -118,19 +175,39 @@ function Sidebar() {
   const link = ({ isActive }: { isActive: boolean }) =>
     clsx('flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm', isActive ? 'bg-slate-700 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white')
 
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!drawer) return
+    closeButton.current?.focus()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawer])
+
   return (
-    <aside className="hidden w-60 shrink-0 flex-col bg-slate-900 md:flex">
+    <>
+    {drawer && <div className="fixed inset-0 z-40 bg-slate-900/40" onClick={onClose} />}
+    <aside
+      className={clsx('w-60 shrink-0 flex-col bg-slate-900 md:flex', drawer ? 'fixed inset-y-0 left-0 z-50 flex shadow-2xl' : 'hidden')}
+      {...(drawer && { role: 'dialog', 'aria-modal': true, 'aria-label': 'Menu' })}
+    >
       <div className="flex items-center gap-2 px-4 py-4">
-        <img src="/favicon.svg" className="h-7 w-7" alt="" />
-        <span className="text-lg font-semibold tracking-tight text-white">
-          Lajur<span className="text-sky-300">Ops</span>
-        </span>
-        <NotificationBell />
+        <Logo />
+        {bell && <NotificationBell />}
+        {drawer && (
+          <button ref={closeButton} type="button" className="ml-auto rounded-md p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white" aria-label="Close menu" onClick={onClose}>
+            <X size={18} />
+          </button>
+        )}
       </div>
       <div className="px-2 pb-2">
         <button
           type="button"
-          onClick={openSearch}
+          onClick={() => {
+            onClose()
+            openSearch()
+          }}
           className="flex w-full items-center gap-2 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-sm text-slate-400 hover:border-slate-600 hover:text-slate-200"
           title="Search tasks by title or key"
         >
@@ -141,6 +218,9 @@ function Sidebar() {
       <nav className="flex-1 space-y-1 overflow-y-auto px-2">
         <NavLink to="/calendar" className={link}>
           <CalendarDays size={16} /> Calendar
+        </NavLink>
+        <NavLink to="/oncall" className={link}>
+          <PhoneCall size={16} /> On-Call
         </NavLink>
         <NavLink to="/reports" className={link}>
           <BarChart3 size={16} /> Hourly Workload
@@ -158,10 +238,10 @@ function Sidebar() {
           Workspaces
           {canCreateWorkspace && (
             <span className="flex items-center gap-0.5">
-              <button className="rounded p-0.5 hover:bg-slate-800 hover:text-white" title="Import a workspace backup" onClick={() => setImporting(true)}>
+              <button className="rounded p-0.5 hover:bg-slate-800 hover:text-white" title="Import a workspace backup" onClick={() => { onClose(); setImporting(true) }}>
                 <Upload size={13} />
               </button>
-              <button className="rounded p-0.5 hover:bg-slate-800 hover:text-white" title="New workspace" onClick={() => setCreating(true)}>
+              <button className="rounded p-0.5 hover:bg-slate-800 hover:text-white" title="New workspace" onClick={() => { onClose(); setCreating(true) }}>
                 <Plus size={14} />
               </button>
             </span>
@@ -194,24 +274,11 @@ function Sidebar() {
           )}
         </div>
       )}
-      {creating && <NewWorkspaceDialog onClose={() => setCreating(false)} />}
-      {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </aside>
-  )
-}
-
-function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-6 py-3">
-        <div>
-          <h1 className="text-lg font-semibold">{title}</h1>
-          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
-        </div>
-        <div className="ml-auto flex items-center gap-2">{actions}</div>
-      </header>
-      <div className="min-h-0 flex-1 p-4 md:p-6">{children}</div>
-    </div>
+    {/* Outside the drawer, which is hidden while they are open. */}
+    {creating && <NewWorkspaceDialog onClose={() => setCreating(false)} />}
+    {importing && <ImportDialog onClose={() => setImporting(false)} />}
+    </>
   )
 }
 

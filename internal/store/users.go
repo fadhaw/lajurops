@@ -3,28 +3,33 @@ package store
 import (
 	"context"
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type User struct {
-	ID          string    `json:"id"`
-	Username    string    `json:"username"`
-	Email       string    `json:"email"`
-	DisplayName string    `json:"display_name"`
-	Active      bool      `json:"active"`
-	LastSeenAt  time.Time `json:"last_seen_at"`
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	Email       string `json:"email"`
+	DisplayName string `json:"display_name"`
+	// Initial is three capital letters, unique; nil until an admin sets it.
+	// Keycloak doesn't know it, so signing in and syncing leave it alone.
+	Initial    *string   `json:"initial"`
+	Active     bool      `json:"active"`
+	LastSeenAt time.Time `json:"last_seen_at"`
 	// DeletedAt is set once the user no longer exists in Keycloak. The row
 	// stays so past assignments, comments and reports keep their names.
 	DeletedAt *time.Time `json:"deleted_at"`
 }
 
-const userCols = `id::text, username, email, display_name, active, last_seen_at, deleted_at`
+const userCols = `id::text, username, email, display_name, initial, active, last_seen_at, deleted_at`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Active, &u.LastSeenAt, &u.DeletedAt)
+	err := row.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Initial, &u.Active, &u.LastSeenAt, &u.DeletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, ErrNotFound
 	}
@@ -49,8 +54,8 @@ func (s *Store) UpsertUser(ctx context.Context, sub, username, email, displayNam
 
 // SyncUser mirrors a user managed in Keycloak (by its id, which is the token
 // sub) so they can be assigned tasks before their first login.
-func (s *Store) SyncUser(ctx context.Context, sub, username, email, displayName string, active bool) error {
-	_, err := s.db.Exec(ctx, `
+func (s *Store) SyncUser(ctx context.Context, sub, username, email, displayName string, active bool) (User, error) {
+	return scanUser(s.db.QueryRow(ctx, `
 		INSERT INTO users (keycloak_sub, username, email, display_name, active)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (keycloak_sub) DO UPDATE
@@ -58,14 +63,52 @@ func (s *Store) SyncUser(ctx context.Context, sub, username, email, displayName 
 		       email = EXCLUDED.email,
 		       display_name = EXCLUDED.display_name,
 		       active = EXCLUDED.active,
-		       deleted_at = NULL`,
-		sub, username, email, displayName, active)
-	return err
+		       deleted_at = NULL
+		RETURNING `+userCols,
+		sub, username, email, displayName, active))
+}
+
+var initialRe = regexp.MustCompile(`^[A-Z]{3}$`)
+
+const badInitial = "Initials are three capital letters"
+
+// SetInitial sets a person's initials; nil clears them.
+func (s *Store) SetInitial(ctx context.Context, id string, initial *string) (User, error) {
+	if initial != nil && !initialRe.MatchString(*initial) {
+		return User{}, invalid(badInitial)
+	}
+	u, err := scanUser(s.db.QueryRow(ctx, `UPDATE users SET initial = $2 WHERE id = $1 RETURNING `+userCols, id, initial))
+	return u, s.initialErr(ctx, str(initial), err)
+}
+
+// initialErr says who already has the initials when err is a duplicate.
+func (s *Store) initialErr(ctx context.Context, initial string, err error) error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
+		return err
+	}
+	owner, err := scanUser(s.db.QueryRow(ctx, `SELECT `+userCols+` FROM users WHERE initial = $1`, initial))
+	if err != nil {
+		return err
+	}
+	return initialTaken(initial, owner)
+}
+
+func initialTaken(initial string, owner User) error {
+	return invalid(initial + " is already used by " + fullName(owner))
+}
+
+// Initial returns a person's initials, nil if they have none.
+func (s *Store) Initial(ctx context.Context, id string) (*string, error) {
+	var initial *string
+	err := s.db.QueryRow(ctx, `SELECT initial FROM users WHERE id = $1`, id).Scan(&initial)
+	return initial, notFound(err)
 }
 
 // MarkDeleted flags a user that was deleted in Keycloak, keeping their history.
+// Their initials become free for someone else.
 func (s *Store) MarkDeleted(ctx context.Context, sub string) error {
-	_, err := s.db.Exec(ctx, `UPDATE users SET active = false, deleted_at = coalesce(deleted_at, now()) WHERE keycloak_sub = $1`, sub)
+	_, err := s.db.Exec(ctx, `UPDATE users SET active = false, initial = NULL, deleted_at = coalesce(deleted_at, now()) WHERE keycloak_sub = $1`, sub)
 	return err
 }
 
@@ -115,7 +158,7 @@ func (s *Store) SyncAll(ctx context.Context, users []KeycloakUser) (SyncResult, 
 	}
 
 	rows, err := tx.Query(ctx, `
-		UPDATE users SET active = false, deleted_at = now()
+		UPDATE users SET active = false, initial = NULL, deleted_at = now()
 		WHERE deleted_at IS NULL AND NOT (keycloak_sub = ANY($1))
 		RETURNING username`, subs)
 	if err != nil {
@@ -193,7 +236,7 @@ func (s *Store) ListRemovedUsers(ctx context.Context) ([]RemovedUser, error) {
 	out := []RemovedUser{}
 	for rows.Next() {
 		var r RemovedUser
-		if err := rows.Scan(&r.ID, &r.Username, &r.Email, &r.DisplayName, &r.Active, &r.LastSeenAt, &r.DeletedAt, &r.Sub); err != nil {
+		if err := rows.Scan(&r.ID, &r.Username, &r.Email, &r.DisplayName, &r.Initial, &r.Active, &r.LastSeenAt, &r.DeletedAt, &r.Sub); err != nil {
 			rows.Close()
 			return nil, err
 		}

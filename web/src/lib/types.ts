@@ -28,6 +28,8 @@ export interface User {
   username: string
   email: string
   display_name: string
+  /** Three capital letters, unique; null until an admin sets them. */
+  initial: string | null
   active: boolean
   last_seen_at: string
   /** Set when the account no longer exists in Keycloak. */
@@ -75,7 +77,11 @@ export interface MemberAccess {
 
 /** A Keycloak user as returned by the admin API. */
 export interface AdminUser {
+  /** The Keycloak id. */
   id: string
+  /** The same person's id everywhere else in LajurOps. */
+  user_id: string | null
+  initial: string | null
   username: string
   email: string
   first_name: string
@@ -415,6 +421,10 @@ export type NotificationType =
   | 'commitment_unshared'
   | 'commitment_overdue'
   | 'project_ready'
+  /** Your on-call days changed; opens /oncall. */
+  | 'oncall_changed'
+  /** Your on-call turn starts tomorrow; opens it on /oncall. */
+  | 'oncall_soon'
   /** Several rescheduled/comment events by one person on one task, grouped. */
   | 'changes'
 
@@ -438,6 +448,16 @@ export interface AppNotification {
     count?: number
     tasks?: number
     total?: number
+    /** oncall_changed: how many of your days changed, and your next turn (yyyy-MM-dd). */
+    days?: number
+    next_start?: string
+    next_end?: string
+    next_pic?: number
+    /** oncall_soon: the first and last day of the turn, its place, and the schedule's row where it starts. */
+    start?: string
+    end?: string
+    pic?: number
+    row?: string
   }
   created_at: string
   updated_at: string

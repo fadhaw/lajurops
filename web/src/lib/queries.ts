@@ -122,6 +122,7 @@ export function useSaveCommitment(week: string) {
 }
 
 function invalidateTaskData(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: ['oncall'] }) // clashes and swaps
   qc.invalidateQueries({ queryKey: ['tasks'] })
   qc.invalidateQueries({ queryKey: ['task'] })
   qc.invalidateQueries({ queryKey: ['workspaces'] })

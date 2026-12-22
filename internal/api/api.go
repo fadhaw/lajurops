@@ -75,6 +75,7 @@ func Router(cfg config.Config, st *store.Store, authn *auth.Authenticator, kc *k
 func (a *API) routes(r chi.Router) {
 	r.Get("/me", a.getMe)
 	r.Get("/users", a.listUsers)
+	r.Patch("/users/{id}/initial", a.setInitial)
 
 	r.Get("/workspaces", a.listWorkspaces)
 	r.Post("/workspaces", a.createWorkspace)
@@ -133,6 +134,14 @@ func (a *API) routes(r chi.Router) {
 	r.Get("/commitments", a.listCommitments)
 	r.Get("/commitments/me", a.myCommitment)
 	r.Put("/commitments/me", a.saveMyCommitment)
+
+	r.Get("/oncall/days", a.onCallDays)
+	r.Get("/oncall/clashes", a.onCallClashes)
+	r.Get("/oncall/swaps", a.onCallSwaps)
+	r.Get("/oncall/free", a.onCallFree)
+	r.Get("/oncall/settings", a.onCallSettings)
+	r.Put("/oncall/settings", a.saveOnCallSettings)
+	r.Post("/oncall/import", a.importOnCall)
 
 	r.Route("/admin", func(r chi.Router) {
 		r.Use(a.adminOnly)
@@ -196,6 +205,11 @@ func (a *API) getMe(w http.ResponseWriter, r *http.Request) {
 	if ws, err := a.store.DefaultWorkspace(r.Context(), p.ID); err == nil && ws != "" && (roles == nil || roles[ws] != "") {
 		def = &ws
 	} else if err != nil && !errors.Is(err, store.ErrNotFound) {
+		respond(w, nil, err)
+		return
+	}
+	// The signed-in user is cached; their initials may have changed since.
+	if p.Initial, err = a.store.Initial(r.Context(), p.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
 		respond(w, nil, err)
 		return
 	}

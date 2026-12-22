@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
+import { AlertTriangle } from 'lucide-react'
 import { addDays, addMinutes, format, isSameDay, isToday, startOfDay } from 'date-fns'
 import type { CalendarItem, TaskGroup } from '../../lib/calendarGroups'
 import { itemEnd, itemId, itemStart, layoutLanes, layoutTimed, moreGroup, itemTasks } from '../../lib/calendarLayout'
+import type { Duty } from '../../lib/oncallCalendar'
 import type { Task } from '../../lib/types'
 import { hhmm, itemStyle, itemTitle, TaskLabel } from './items'
+import { OnCallRow, useClashText, useClashTitle, type OpenTurn } from './OnCall'
 
 const HOUR = 48 // px per hour
 const SLOT_MIN = 30
@@ -18,12 +21,17 @@ const GUTTER = 52
 export function TimeGrid({
   days,
   items,
+  duty,
+  onOpenTurn,
   onOpenTask,
   onOpenGroup,
   onCreate,
 }: {
   days: Date[]
   items: CalendarItem[]
+  /** Who is on call; null to leave it out. */
+  duty: Duty | null
+  onOpenTurn: OpenTurn
   onOpenTask: (t: Task) => void
   onOpenGroup: (g: TaskGroup) => void
   /** Creating by clicking or dragging over empty time; null when the user can't. */
@@ -31,6 +39,8 @@ export function TimeGrid({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const now = useNow()
+  const clashText = useClashText()
+  const clashTitle = useClashTitle()
   const allDay = items.filter((it) => (it.kind === 'group' ? it.group.allDay : it.allDay))
   const timed = items.filter((it) => !(it.kind === 'group' ? it.group.allDay : it.allDay))
 
@@ -65,7 +75,7 @@ export function TimeGrid({
   const cols = `${GUTTER}px repeat(${days.length}, minmax(0, 1fr))`
 
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto select-none" style={{ scrollbarGutter: 'stable' }}>
+    <div ref={scrollRef} className="relative h-full overflow-y-auto select-none" style={{ scrollbarGutter: 'stable' }}>
       {/* Day headers and the all-day row stay on top while scrolling. */}
       <div className="sticky top-0 z-20 bg-white">
         <div className="grid border-b border-slate-200" style={{ gridTemplateColumns: cols }}>
@@ -76,6 +86,12 @@ export function TimeGrid({
             </div>
           ))}
         </div>
+        {duty?.hasRow && (
+          <div className="grid border-b border-slate-200" style={{ gridTemplateColumns: cols }}>
+            <div className="pt-1.5 pr-2 text-right text-[11px] text-slate-400">on call</div>
+            <OnCallRow days={days} duty={duty} onOpenTurn={onOpenTurn} />
+          </div>
+        )}
         <div className="grid border-b-2 border-slate-200" style={{ gridTemplateColumns: cols }}>
           <div className="pt-1 pr-2 text-right text-[11px] text-slate-400">all-day</div>
           <div className="relative" style={{ gridColumn: `span ${days.length}`, height: allDayH }}>
@@ -174,15 +190,17 @@ export function TimeGrid({
                 const top = ((s - dayStart) / 3_600_000) * HOUR
                 const h = Math.max(((e - s) / 3_600_000) * HOUR - 2, 18)
                 const g = item.kind === 'group' ? item.group : null
+                const clashing = duty ? itemTasks(item).map((t) => duty.onCallFor(t.id)).filter((c) => c.length) : []
+                const strip = clashing.length > 0 && h >= 44
                 return (
                   <button
                     key={itemId(item)}
                     type="button"
-                    title={itemTitle(item)}
+                    title={itemTitle(item) + (g ? (clashing.length ? ` · ${clashing.length} during someone’s on-call turn` : '') : clashTitle(clashing[0] ?? []))}
                     onPointerDown={(ev) => ev.stopPropagation()}
                     onClick={() => open(item)}
-                    className="absolute z-[5] overflow-hidden rounded px-1 py-0.5 text-left text-[11px] leading-tight hover:z-[6] hover:brightness-95"
-                    style={{ ...itemStyle(item), top: top + 1, height: h, left: `calc(${(col / ncol) * 100}% + 1px)`, width: `calc(${100 / ncol}% - 2px)` }}
+                    className={clsx('absolute z-[5] overflow-hidden rounded px-1 py-0.5 text-left text-[11px] leading-tight hover:z-[6] hover:brightness-95', strip && 'pb-4')}
+                    style={{ ...itemStyle(item), top: top + 1, height: h, left: `calc(${(col / ncol) * 100}% + 1px)`, width: `calc(${100 / ncol}% - 2px)`, ...(clashing.length && { boxShadow: 'inset 0 0 0 2px #fbbf24' }) }}
                   >
                     {g ? (
                       <>
@@ -199,6 +217,15 @@ export function TimeGrid({
                           {item.kind === 'task' && <TaskLabel task={item.task} />}
                         </span>
                       </>
+                    )}
+                    {strip ? (
+                      <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-amber-400 px-1 font-semibold text-amber-950">
+                        <AlertTriangle size={11} className="shrink-0" aria-hidden />
+                        <span className="sr-only">On call: </span>
+                        <span className="truncate">{g ? `${clashing.length} on call` : clashText(clashing[0])}</span>
+                      </span>
+                    ) : (
+                      clashing.length > 0 && <AlertTriangle size={14} className="absolute top-0.5 right-0.5 rounded-sm bg-amber-400 p-px text-amber-950" aria-label="During an on-call turn" />
                     )}
                   </button>
                 )

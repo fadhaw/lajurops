@@ -36,7 +36,9 @@ func (a *API) adminOnly(next http.Handler) http.Handler {
 }
 
 type adminUser struct {
-	ID              string     `json:"id"`
+	ID              string     `json:"id"`      // Keycloak's
+	UserID          *string    `json:"user_id"` // the planner's; nil if mirroring failed
+	Initial         *string    `json:"initial"`
 	Username        string     `json:"username"`
 	Email           string     `json:"email"`
 	FirstName       string     `json:"first_name"`
@@ -48,7 +50,8 @@ type adminUser struct {
 	CreatedAt       *time.Time `json:"created_at"` // nil for imported users
 }
 
-func toAdminUser(u keycloak.User, admins map[string]bool) adminUser {
+// toAdminUser combines a Keycloak user with their planner account (see syncLocal).
+func toAdminUser(u keycloak.User, local store.User, admins map[string]bool) adminUser {
 	actions := u.RequiredActions
 	if actions == nil {
 		actions = []string{}
@@ -61,17 +64,21 @@ func toAdminUser(u keycloak.User, admins map[string]bool) adminUser {
 		t := time.UnixMilli(u.CreatedTimestamp)
 		au.CreatedAt = &t
 	}
+	if local.ID != "" {
+		au.UserID, au.Initial = &local.ID, local.Initial
+	}
 	return au
 }
 
 // syncLocal mirrors a Keycloak user into the planner's users table so they can
-// be assigned tasks right away.
-func (a *API) syncLocal(ctx context.Context, u keycloak.User) {
-	name := u.DisplayName()
-	if err := a.store.SyncUser(ctx, u.ID, u.Username, u.Email, name, u.Enabled); err != nil {
+// be assigned tasks right away, and returns that row (empty if it failed).
+func (a *API) syncLocal(ctx context.Context, u keycloak.User) store.User {
+	local, err := a.store.SyncUser(ctx, u.ID, u.Username, u.Email, u.DisplayName(), u.Enabled)
+	if err != nil {
 		slog.Error("sync user", "user", u.Username, "err", err)
 	}
 	a.auth.Forget(u.ID)
+	return local
 }
 
 func (a *API) adminListUsers(w http.ResponseWriter, r *http.Request) {
@@ -105,8 +112,7 @@ func (a *API) adminListUsers(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(u.Username, "service-account-") {
 			continue
 		}
-		a.syncLocal(ctx, u)
-		out = append(out, toAdminUser(u, admins))
+		out = append(out, toAdminUser(u, a.syncLocal(ctx, u), admins))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"users": out, "total": total})
 }
@@ -257,8 +263,7 @@ func (a *API) respondAdminUser(w http.ResponseWriter, r *http.Request, id string
 		respondKC(w, err)
 		return
 	}
-	a.syncLocal(ctx, u)
-	writeJSON(w, status, toAdminUser(u, admins))
+	writeJSON(w, status, toAdminUser(u, a.syncLocal(ctx, u), admins))
 }
 
 // respondKC maps Keycloak errors to API responses.

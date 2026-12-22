@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { addDays, addMonths, addWeeks, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AgendaList } from '../components/calendar/AgendaList'
 import { MonthGrid } from '../components/calendar/MonthGrid'
+import { ClashTag, SidePanel, TurnPanel } from '../components/calendar/OnCall'
 import { TimeGrid } from '../components/calendar/TimeGrid'
 import { EnvBadge } from '../components/Environments'
 import { INDEPENDENT, ProjectMultiFilter } from '../components/ProjectMultiFilter'
@@ -12,6 +13,7 @@ import { useAccess } from '../lib/access'
 import { groupAllDay, groupTimed, MAX_OVERLAP, type CalendarItem, type GroupKey, type TaskGroup } from '../lib/calendarGroups'
 import { colorForId, pillStyle } from '../lib/colors'
 import { formatSchedule } from '../lib/dates'
+import { useDuty, type Duty } from '../lib/oncallCalendar'
 import { Button, FilterBar, StatusPill } from '../components/ui'
 import { useTaskFilters, useTasks } from '../lib/queries'
 import type { Task } from '../lib/types'
@@ -27,6 +29,7 @@ const VIEWS: { id: View; label: string }[] = [
 
 const GROUP_KEY = 'lajurops:calendar-group'
 const VIEW_KEY = 'lajurops:calendar-view'
+const DUTY_KEY = 'lajurops:calendar-oncall'
 const load = (key: string) => {
   try {
     return localStorage.getItem(key)
@@ -66,7 +69,10 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
   const [anchor, setAnchor] = useState(() => new Date())
   const [grouped, setGroupedState] = useState(() => load(GROUP_KEY) !== 'off')
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const [panel, setPanel] = useState<TaskGroup | null>(null)
+  const [showDuty, setShowDutyState] = useState(() => load(DUTY_KEY) !== 'off')
+  /** The side panel: a group's tasks, or the days of an on-call turn. */
+  const [panel, setPanel] = useState<TaskGroup | { turn: string[] } | null>(null)
+  const { duty, available: hasDuty } = useDuty(workspaceId, assignee, showDuty)
   const setView = (v: View) => {
     setViewState(v)
     save(VIEW_KEY, v)
@@ -76,6 +82,12 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
     setGroupedState(v)
     save(GROUP_KEY, v ? 'on' : 'off')
   }
+  const setShowDuty = (v: boolean) => {
+    setShowDutyState(v)
+    save(DUTY_KEY, v ? 'on' : 'off')
+    setPanel(null)
+  }
+  const openTurn = (turn: string[]) => setPanel({ turn })
   const { from, to } = rangeOf(view, anchor)
   const step = (n: number) => {
     setPanel(null)
@@ -180,26 +192,22 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
           footer={picked.size === 1 ? 'One project: busy slots group by environment' : 'Busy slots group by project · ↑↓ and Enter to tick'}
         />
         {timeView && (
-          <label
-            className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none"
+          <Switch
+            on={grouped}
+            onChange={setGrouped}
             title={`Show one block per ${byEnv ? 'environment' : 'project'} when more than ${MAX_OVERLAP} tasks overlap, or a day has more than ${MAX_OVERLAP} daily tasks`}
           >
-            <span
-              role="switch"
-              aria-checked={grouped}
-              tabIndex={0}
-              onClick={() => setGrouped(!grouped)}
-              onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), setGrouped(!grouped))}
-              className={clsx('relative inline-block h-[18px] w-[30px] rounded-full transition', grouped ? 'bg-blue-600' : 'bg-slate-300')}
-            >
-              <span className={clsx('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-all', grouped ? 'left-[14px]' : 'left-[2px]')} />
-            </span>
-            <span onClick={() => setGrouped(!grouped)}>Group busy slots</span>
-          </label>
+            Group busy slots
+          </Switch>
+        )}
+        {hasDuty && (
+          <Switch on={showDuty} onChange={setShowDuty} title="Show who is on call, and mark high and urgent hourly tasks during their turn">
+            On call
+          </Switch>
         )}
       </FilterBar>
 
-      <div className="flex min-h-0 flex-1 gap-3">
+      <div className="relative flex min-h-0 flex-1 gap-3">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-slate-200 bg-white">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
             <div className="flex">
@@ -235,12 +243,14 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
           </div>
           <div className="min-h-0 flex-1">
             {timeView ? (
-              <TimeGrid key={view} days={days} items={items} onOpenTask={openTask} onOpenGroup={setPanel} onCreate={create} />
+              <TimeGrid key={view} days={days} items={items} duty={duty} onOpenTurn={openTurn} onOpenTask={openTask} onOpenGroup={setPanel} onCreate={create} />
             ) : view === 'month' ? (
               <MonthGrid
                 start={from}
                 month={anchor}
                 items={items}
+                duty={duty}
+                onOpenTurn={openTurn}
                 onOpenTask={openTask}
                 onOpenGroup={setPanel}
                 onCreate={create}
@@ -250,25 +260,43 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
                 }}
               />
             ) : (
-              <AgendaList from={from} to={to} tasks={tasks} projectOf={projectOf} onOpenTask={openTask} />
+              <AgendaList from={from} to={to} tasks={tasks} duty={duty} onOpenTurn={openTurn} projectOf={projectOf} onOpenTask={openTask} />
             )}
           </div>
         </div>
-        {panel && <GroupPanel group={panel} byEnv={byEnv} projectOf={projectOf} onOpen={(id) => modal.openTask(id)} onClose={() => setPanel(null)} />}
+        {panel &&
+          ('turn' in panel ? (
+            duty && <TurnPanel days={panel.turn} duty={duty} onClose={() => setPanel(null)} />
+          ) : (
+            <GroupPanel group={panel} duty={duty} byEnv={byEnv} projectOf={projectOf} onOpen={(id) => modal.openTask(id)} onClose={() => setPanel(null)} />
+          ))}
       </div>
     </div>
+  )
+}
+
+function Switch({ on, onChange, title, children }: { on: boolean; onChange: (on: boolean) => void; title: string; children: React.ReactNode }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} title={title} onClick={() => onChange(!on)} className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none">
+      <span className={clsx('relative inline-block h-[18px] w-[30px] rounded-full transition', on ? 'bg-blue-600' : 'bg-slate-300')}>
+        <span className={clsx('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-all', on ? 'left-[14px]' : 'left-[2px]')} />
+      </span>
+      {children}
+    </button>
   )
 }
 
 /** A group's tasks, opened by clicking the group. */
 function GroupPanel({
   group: g,
+  duty,
   byEnv,
   projectOf,
   onOpen,
   onClose,
 }: {
   group: TaskGroup
+  duty: Duty | null
   byEnv: boolean
   projectOf: (t: Task) => Task | undefined
   onOpen: (id: string) => void
@@ -282,21 +310,16 @@ function GroupPanel({
   // "+N more" in month view can mix daily and hourly tasks.
   const kind = tasks.every((t) => t.type === 'hourly') ? 'hourly ' : tasks.every((t) => t.type !== 'hourly') ? 'daily ' : ''
   return (
-    <aside className="flex w-80 shrink-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <div className="flex items-start gap-2 border-b border-slate-200 px-3 py-2.5">
-        <div className="min-w-0 flex-1">
-          <span className="inline-block max-w-full truncate rounded px-1.5 py-0.5 text-xs font-semibold" style={pillStyle(g.color)}>
-            {g.label}
-          </span>
-          <p className="mt-1 text-xs text-slate-500">
-            {when} · {tasks.length} {kind}task{tasks.length === 1 ? '' : 's'}
-          </p>
-        </div>
-        <button className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Close" onClick={onClose}>
-          <X size={16} />
-        </button>
-      </div>
-      <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
+    <SidePanel
+      title={
+        <span className="inline-block max-w-full truncate rounded px-1.5 py-0.5 text-xs font-semibold" style={pillStyle(g.color)}>
+          {g.label}
+        </span>
+      }
+      subtitle={`${when} · ${tasks.length} ${kind}task${tasks.length === 1 ? '' : 's'}`}
+      onClose={onClose}
+    >
+      <ul className="relative min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
         {tasks.map((t) => {
           const p = projectOf(t)
           return (
@@ -308,6 +331,7 @@ function GroupPanel({
                 </div>
                 <div className={clsx('truncate text-sm', isClosed(t.status) ? 'text-slate-400 line-through' : 'text-slate-800')}>{t.title}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
+                  {duty && <ClashTag clashes={duty.onCallFor(t.id)} />}
                   {t.environment_name && <EnvBadge name={t.environment_name} color={t.environment_color} size="xs" />}
                   {!byEnv && p && (
                     <span className="truncate rounded px-1 text-[10px] font-medium" style={pillStyle(colorForId(p.id))}>
@@ -323,7 +347,7 @@ function GroupPanel({
           )
         })}
       </ul>
-    </aside>
+    </SidePanel>
   )
 }
 

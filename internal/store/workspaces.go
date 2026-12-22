@@ -114,7 +114,9 @@ func (s *Store) UpdateWorkspace(ctx context.Context, id string, in WorkspaceInpu
 
 func (s *Store) DeleteWorkspace(ctx context.Context, id string) error {
 	tag, err := s.db.Exec(ctx, `DELETE FROM workspaces WHERE id = $1`, id)
-	if err != nil {
+	if inOnCallRotation(err) {
+		return invalid("This workspace is one of the on-call teams, so it can't be deleted. An admin can choose another team in the on-call settings first.")
+	} else if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {

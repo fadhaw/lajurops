@@ -7,6 +7,7 @@ import { Avatar, Button, Empty, Field, inputCls } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { ApiError } from '../lib/api'
 import { appConfig } from '../lib/auth'
+import { useSetInitial } from '../lib/oncall'
 import { saveDefaultWorkspace, saveUserAccess, useAdminUsers, useDeleteAdminUser, useMe, usePurgeUser, useRemovedUsers, useSaveAdminUser, useSyncUsers, useUserAccess, useWorkspaces } from '../lib/queries'
 import type { AdminUser, AdminUserInput, MemberRole, RemovedUser } from '../lib/types'
 
@@ -74,10 +75,11 @@ export default function Users() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full min-w-[820px] text-sm">
+        <table className="w-full min-w-[900px] text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-4 py-2">User</th>
+              <th className="px-4 py-2">Initials</th>
               <th className="px-4 py-2">Email</th>
               <th className="px-4 py-2">Role</th>
               <th className="px-4 py-2">Status</th>
@@ -88,14 +90,14 @@ export default function Users() {
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
                   Loading…
                 </td>
               </tr>
             )}
             {!isLoading && users.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                   {search ? 'No users match your search.' : 'No users yet.'}
                 </td>
               </tr>
@@ -106,7 +108,7 @@ export default function Users() {
                 <tr key={u.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      <Avatar user={{ id: u.id, username: u.username, display_name: fullName(u), email: u.email, active: u.enabled, last_seen_at: '', deleted_at: null }} size="md" />
+                      <Avatar user={{ id: u.id, username: u.username, display_name: fullName(u), initial: u.initial, email: u.email, active: u.enabled, last_seen_at: '', deleted_at: null }} size="md" />
                       <div>
                         <div className="font-medium text-slate-800">
                           {fullName(u)} {self && <span className="text-xs font-normal text-slate-400">(you)</span>}
@@ -114,6 +116,9 @@ export default function Users() {
                         <div className="text-xs text-slate-500">{u.username}</div>
                       </div>
                     </div>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <InitialsCell user={u} />
                   </td>
                   <td className="px-4 py-2.5 text-slate-600">{u.email || <span className="text-slate-400">—</span>}</td>
                   <td className="px-4 py-2.5">
@@ -171,6 +176,61 @@ export default function Users() {
 
       {dialog?.kind === 'edit' && <UserDialog user={dialog.user} self={dialog.user?.username === me?.username} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'password' && <PasswordDialog user={dialog.user} onClose={() => setDialog(null)} />}
+    </div>
+  )
+}
+
+/** Someone's initials for the on-call schedule, saved on Enter or when leaving the box. */
+function InitialsCell({ user }: { user: AdminUser }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [incomplete, setIncomplete] = useState(false)
+  const save = useSetInitial()
+  const saved = user.initial ?? ''
+  // The saved value has arrived: show that again.
+  useEffect(() => setDraft(null), [saved])
+
+  // Known only to Keycloak so far.
+  if (!user.user_id) return <span className="text-slate-400" title="Available after their first sign-in or a sync with Keycloak">—</span>
+  const id = user.user_id
+  const value = draft ?? saved
+  const reset = () => {
+    save.reset()
+    setIncomplete(false)
+  }
+  const commit = () => {
+    if (value === saved || save.isPending) return
+    if (value.length > 0 && value.length < 3) return setIncomplete(true)
+    save.mutate({ id, initial: value || null })
+  }
+  const error = incomplete ? 'Use exactly three letters.' : save.error?.message
+  return (
+    <div className="relative w-36">
+      <input
+        className={clsx(inputCls, 'max-w-16 font-semibold', error && 'border-red-400')}
+        aria-label={`Initials of ${fullName(user)}`}
+        aria-invalid={!!error}
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(e) => {
+          reset()
+          setDraft(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit()
+          if (e.key === 'Escape') {
+            reset()
+            setDraft(null)
+          }
+        }}
+      />
+      {save.isPending && <Loader2 size={14} className="ml-2 inline animate-spin text-slate-400" />}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
