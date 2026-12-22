@@ -398,6 +398,7 @@ page reloads.
 | `GET /api/oncall/days?from=&to=` | The schedule, and which day is "today" in the bureau's time zone | signed in |
 | `GET /api/oncall/clashes?from=&to=` | Turns that clash, with their tasks | admins: all; others: their own |
 | `GET /api/oncall/swaps?turn=&pic=&user=` | Teammates who could take over, best first; `user` says whose part of a shared turn | admins: any turn; others: their own |
+| `GET /api/oncall/free?user=&start=&end=&task=` | Teammates who could do a task instead of someone who is on call then, for the task form | signed in |
 | `GET /api/oncall/settings` | Everything on the settings page: the options, teams, member order, PIC4 and PIC5 | signed in |
 | `PUT /api/oncall/settings` | Change them; all or nothing | admin |
 | `POST /api/oncall/plan?dry_run=` | Preview or save a plan for a period | admin |
