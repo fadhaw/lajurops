@@ -160,7 +160,7 @@ export function OnCallLine({ day, duty, onOpenTurn }: { day: string; duty: Duty;
 }
 
 /** Who is on call on some days in a row, each with the dates of their own turn if those differ. */
-export function TurnPanel({ days: asked, duty, onClose }: { days: string[]; duty: Duty; onClose: () => void }) {
+export function TurnPanel({ days: asked, duty, link = 'Open in On-Call', onClose }: { days: string[]; duty: Duty; link?: string; onClose: () => void }) {
   const me = useMe().data?.id
   const { byId } = useUsers()
   const modal = useTaskModal()
@@ -221,7 +221,7 @@ export function TurnPanel({ days: asked, duty, onClose }: { days: string[]; duty
           )}
           <div className="border-t border-slate-200 p-3">
             <Link to={`/oncall?turn=${all[0].turn_start}`} className="block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">
-              Open in On-Call
+              {link}
             </Link>
           </div>
         </div>

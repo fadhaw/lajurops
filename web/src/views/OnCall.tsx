@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ClipboardPaste, Settings } from 'lucide-react'
 import { ClashList } from '../components/oncall/ClashList'
 import { PasteDialog } from '../components/oncall/PasteDialog'
+import { MonthTab } from '../components/oncall/MonthTab'
 import { nextTurns } from '../components/oncall/schedule'
 import { ScheduleTable } from '../components/oncall/ScheduleTable'
 import { Page } from '../components/Page'
@@ -13,11 +14,13 @@ import { useOnCallClashes, useOnCallSchedule, type OnCallSchedule } from '../lib
 import { useMe, useUsers } from '../lib/queries'
 import type { User } from '../lib/types'
 
-type Tab = 'schedule' | 'clashes'
+const TABS = { schedule: 'Schedule', month: 'Month', clashes: 'Clashes' }
+type Tab = keyof typeof TABS
 
 export default function OnCall() {
   const [params, setParams] = useSearchParams()
-  const tab: Tab = params.get('tab') === 'clashes' ? 'clashes' : 'schedule'
+  const asked = params.get('tab')
+  const tab: Tab = asked === 'month' || asked === 'clashes' ? asked : 'schedule'
   const [pasting, setPasting] = useState(false)
   const me = useMe()
   const users = useUsers()
@@ -26,15 +29,17 @@ export default function OnCall() {
   const isAdmin = !!me.data?.is_admin
   const s = schedule.data
 
-  const setPerson = (id: string) =>
+  const setParam = (name: string, value: string) =>
     setParams(
       (p) => {
-        if (id) p.set('person', id)
-        else p.delete('person')
+        if (value) p.set(name, value)
+        else p.delete(name)
         return p
       },
       { replace: true },
     )
+
+  const setPerson = (id: string) => setParam('person', id)
 
   const body = () => {
     const failed = [me, users, schedule].filter((q) => q.isError && !q.data)
@@ -69,7 +74,11 @@ export default function OnCall() {
     return (
       <>
         {clashError && <div className="mb-3">{clashError}</div>}
-        <ScheduleTable schedule={s} clashes={clashes.data ?? []} ready={!clashes.isPending} person={params.get('person') ?? ''} focus={params.get('turn') ?? ''} onPerson={setPerson} />
+        {tab === 'month' ? (
+          <MonthTab schedule={s} clashes={clashes.data ?? []} person={params.get('person') ?? ''} month={params.get('month') ?? ''} onPerson={setPerson} onMonth={(m) => setParam('month', m)} />
+        ) : (
+          <ScheduleTable schedule={s} clashes={clashes.data ?? []} ready={!clashes.isPending} person={params.get('person') ?? ''} focus={params.get('turn') ?? ''} onPerson={setPerson} />
+        )}
       </>
     )
   }
@@ -112,14 +121,14 @@ function Tabs({ tab, params, clashes }: { tab: Tab; params: URLSearchParams; cla
   }
   return (
     <nav aria-label="On-call views" className="flex rounded-md border border-slate-300 bg-slate-50 p-0.5 text-sm">
-      {(['schedule', 'clashes'] as const).map((t) => (
+      {(Object.keys(TABS) as Tab[]).map((t) => (
         <Link
           key={t}
           to={to(t)}
           aria-current={t === tab ? 'page' : undefined}
           className={clsx('flex items-center gap-1.5 rounded px-3 py-1', t === tab ? 'bg-white font-medium text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}
         >
-          {t === 'schedule' ? 'Schedule' : 'Clashes'}
+          {TABS[t]}
           {t === 'clashes' && clashes > 0 && <span className="min-w-4.5 rounded-full bg-amber-100 px-1 text-center text-[11px] font-semibold text-amber-800">{clashes}</span>}
         </Link>
       ))}

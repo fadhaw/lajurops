@@ -107,7 +107,7 @@ export function ScheduleTable({ schedule, clashes, ready, person, focus, onPerso
   )
 }
 
-function PersonFilter({ schedule, value, onChange }: { schedule: OnCallSchedule; value: string; onChange: (id: string) => void }) {
+export function PersonFilter({ schedule, value, onChange }: { schedule: OnCallSchedule; value: string; onChange: (id: string) => void }) {
   const me = useMe().data
   const { byId } = useUsers()
   const options = useMemo(() => {

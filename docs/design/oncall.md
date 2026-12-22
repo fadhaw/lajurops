@@ -1,6 +1,6 @@
 # On-call schedule: system design
 
-**Status:** step 1 of the [build order](#build-order) and most of step 2 (the calendar views and the warning in the task form) are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
+**Status:** steps 1 and 2 of the [build order](#build-order) are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
 a browser; "View as" at the top right switches between an admin and a member).
 
 The whole bureau shares **one** on-call line of five people, called in order from PIC1 to PIC5. LajurOps is where the
@@ -154,7 +154,7 @@ tells each person when their next two turns are.
 | Tab | What it is for |
 |-----|----------------|
 | **Schedule** | The spreadsheet, with the same rows: one per turn, or several if someone changes during it. One column per PIC. Only the current round is open; the others fold up to one line each. A person filter shows just one member's turns |
-| **Month** | The same turns on a month calendar, with your own outlined. Prints on one page |
+| **Month** | The same turns on a month calendar, with your own outlined. A click on a day shows who is on call. Prints on one A4 page, with full names and without clashes or anything about the reader |
 | **Clashes** | A to-do list of turns that fall on important work, each with swaps that solve it. The number on the tab shows how many are left |
 | **People** | One team at a time, one line per member, with turns and important work on the same time axis. Admins can drag a turn to a teammate |
 
@@ -462,8 +462,8 @@ Two limits to know about:
 
 1. **Show the schedule** (built). Initials for users, tables, settings page, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
    menu, demo data. This is enough to use the app with the spreadsheet.
-2. **Calendars.** The on-call row and clash marks in all four calendar views (built), the warning in the task form
-   (built), and the Month tab with printing.
+2. **Calendars** (built). The on-call row and clash marks in all four calendar views, the warning in the task form, and
+   the Month tab with printing.
 3. **People tab** with days and weekend days per person, and a reminder before a turn.
 4. **Make the schedule in LajurOps.** This choice on the settings page, plan rotation, suggested swaps with one click, single-day changes,
    dragging turns, and a warning when the plan is about to run out. Only needed if the bureau wants to stop using Excel.

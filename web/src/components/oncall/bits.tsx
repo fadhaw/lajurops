@@ -12,10 +12,13 @@ export const TEAM_CLS = [
 ]
 export const teamCls = (teams: OnCallSchedule['teams'], id: string | null) => TEAM_CLS[teams.findIndex((t) => t.workspace_id === id)] ?? TEAM_CLS[3]
 
-/** The number of a place in its team's colour: PIC1 filled, PIC2 and PIC4 tinted, PIC3 outlined. */
+/** A place in its team's colour: PIC1 filled, PIC2 and PIC4 tinted, PIC3 outlined. */
+export const picCls = (teams: OnCallSchedule['teams'], team: string | null, pic: Pic) => teamCls(teams, team)[pic === 4 ? 2 : pic === 5 ? 3 : pic]
+
+/** The number of a place, in the colour of picCls. */
 export function PicChip({ pic, teams, team }: { pic: Pic; teams: OnCallSchedule['teams']; team: string | null }) {
   return (
-    <span className={clsx('inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[11px] leading-none font-bold', teamCls(teams, team)[pic === 4 ? 2 : pic === 5 ? 3 : pic])}>
+    <span className={clsx('inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[11px] leading-none font-bold', picCls(teams, team, pic))}>
       <span className="sr-only">PIC</span>
       {pic}
     </span>
