@@ -42,7 +42,7 @@ export function AgendaList({
   if (!days.length) return <p className="p-8 text-center text-sm text-slate-500">Nothing scheduled in this period.</p>
 
   return (
-    <div className="relative h-full overflow-y-auto">
+    <div className="@container relative h-full overflow-y-auto">
       {days.map(({ day, rows }) => (
         <section key={day.toISOString()}>
           <h3 className={clsx('sticky top-0 z-10 flex justify-between border-y border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold', isToday(day) ? 'text-blue-700' : 'text-slate-700')}>
@@ -55,24 +55,29 @@ export function AgendaList({
           <ul className="divide-y divide-slate-100">
             {rows.map((t) => {
               const p = projectOf(t)
+              const time = t.type === 'hourly' ? `${hhmm(new Date(t.start_at!))}–${t.end_at ? hhmm(new Date(t.end_at)) : ''}` : 'all day'
               return (
                 <li key={t.id}>
-                  <button type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50" onClick={() => onOpenTask(t)}>
-                    <span className="w-24 shrink-0 text-xs text-slate-500 tabular-nums">
-                      {t.type === 'hourly' ? `${hhmm(new Date(t.start_at!))}–${t.end_at ? hhmm(new Date(t.end_at)) : ''}` : 'all day'}
-                    </span>
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: taskStyle(t).backgroundColor }} />
-                    <span className="min-w-0 flex-1 truncate text-slate-800">
-                      <TaskLabel task={t} />
-                    </span>
-                    {duty && <ClashTag clashes={duty.onCallFor(t.id)} />}
-                    {t.environment_name && <EnvBadge name={t.environment_name} color={t.environment_color} size="xs" />}
-                    {p && (
-                      <span className="max-w-40 shrink-0 truncate rounded px-1.5 text-[11px] font-medium" style={pillStyle(colorForId(p.id))}>
-                        {p.title}
+                  <button type="button" className="flex w-full gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50 @2xl:items-center" onClick={() => onOpenTask(t)}>
+                    <span className="hidden w-24 shrink-0 text-xs text-slate-500 tabular-nums @2xl:block">{time}</span>
+                    <span className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full @2xl:mt-0" style={{ backgroundColor: taskStyle(t).backgroundColor }} />
+                    {/* In a narrow list the title has a line of its own, and the rest is below it. */}
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 @2xl:flex-row @2xl:items-center @2xl:gap-3">
+                      <span className="line-clamp-2 min-w-0 text-slate-800 @2xl:line-clamp-none @2xl:flex-1 @2xl:truncate">
+                        <TaskLabel task={t} />
                       </span>
-                    )}
-                    <StatusPill status={t.status} />
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @2xl:shrink-0 @2xl:flex-nowrap @2xl:gap-3">
+                        <span className="text-xs text-slate-500 tabular-nums @2xl:hidden">{time}</span>
+                        {duty && <ClashTag clashes={duty.onCallFor(t.id)} />}
+                        {t.environment_name && <EnvBadge name={t.environment_name} color={t.environment_color} size="xs" />}
+                        {p && (
+                          <span className="max-w-40 shrink-0 truncate rounded px-1.5 text-[11px] font-medium" style={pillStyle(colorForId(p.id))}>
+                            {p.title}
+                          </span>
+                        )}
+                        <StatusPill status={t.status} className="whitespace-nowrap" />
+                      </span>
+                    </span>
                   </button>
                 </li>
               )

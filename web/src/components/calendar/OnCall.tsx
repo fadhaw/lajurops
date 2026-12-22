@@ -124,7 +124,7 @@ export function OnCallBands({ days, duty, onOpenTurn }: { days: Date[]; duty: Du
           >
             <span className="sr-only">On call {formatDays(s.days)}: </span>
             {/* Stays in the first day, left of its number. A narrow calendar has room for the name only. */}
-            <span className="flex min-w-0 items-center gap-1" style={{ maxWidth: `calc((100% + 12px) / ${s.to - s.from} - 28px)` }}>
+            <span className="flex min-w-0 items-center gap-1 [--number:24px] @md:[--number:28px]" style={{ maxWidth: `calc((100% + 12px) / ${s.to - s.from} - var(--number))` }}>
               <span className="hidden @xl:inline-flex">
                 <PicChip pic={d.pic} teams={duty.schedule.teams} team={d.workspace_id} />
               </span>
@@ -145,7 +145,7 @@ export function OnCallLine({ day, duty, onOpenTurn }: { day: string; duty: Duty;
   if (!list.length) return null
   return (
     <button type="button" title="Show this turn" onClick={() => onOpenTurn(duty.around(day))} className="flex w-full items-center gap-3 border-b border-slate-100 px-3 py-1.5 text-left text-sm hover:bg-slate-50">
-      <span className="w-24 shrink-0 text-xs text-slate-500">on call</span>
+      <span className="shrink-0 text-xs text-slate-500 @2xl:w-24">on call</span>
       <span className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1">
         {list.map((d) => (
           <span key={d.pic} className={clsx('inline-flex items-center gap-1.5', d.user_id === me ? 'font-bold' : d.pic === 1 && 'font-semibold')}>

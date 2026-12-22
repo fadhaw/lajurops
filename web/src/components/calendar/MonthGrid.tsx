@@ -12,7 +12,11 @@ const LANE = 20
 const MAX_LANES = 3
 const HEAD = 24
 
-/** Six weeks from `start` (a Monday): multi-day bars, timed tasks as dots, "+N more" per day. */
+/**
+ * Six weeks from `start` (a Monday): multi-day bars, timed tasks as dots,
+ * "+N more" per day. A week never gets lower than its content; the month
+ * scrolls instead.
+ */
 export function MonthGrid({
   start,
   month,
@@ -41,19 +45,19 @@ export function MonthGrid({
   const open = (it: CalendarItem) => (it.kind === 'group' ? onOpenGroup(it.group) : onOpenTask(it.task))
 
   return (
-    <div className="@container flex h-full flex-col select-none">
-      <div className="grid grid-cols-7 border-b border-slate-200 text-center text-xs font-medium text-slate-500">
+    <div className="@container relative flex h-full flex-col overflow-y-auto select-none">
+      <div className="sticky top-0 z-20 grid grid-cols-7 border-b border-slate-200 bg-white text-center text-xs font-medium text-slate-500">
         {weeks[0].map((d) => (
           <div key={d.toISOString()} className="py-1.5">
             {format(d, 'EEE')}
           </div>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-rows-6">
+      <div className="grid flex-1 grid-rows-[repeat(6,minmax(104px,1fr))]">
         {weeks.map((days) => {
           const lanes = layoutLanes(items, days)
           return (
-            <div key={days[0].toISOString()} className="relative grid min-h-[104px] grid-cols-7 border-b border-slate-200 last:border-b-0">
+            <div key={days[0].toISOString()} className="relative grid grid-cols-7 border-b border-slate-200 last:border-b-0">
               {days.map((d, i) => {
                 const hidden = lanes.filter((l) => l.lane >= MAX_LANES && l.from <= i && l.to > i)
                 return (
@@ -70,7 +74,7 @@ export function MonthGrid({
                         onPickDay(d)
                       }}
                       className={clsx(
-                        'absolute top-1 right-1.5 z-10 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs hover:bg-slate-200',
+                        'absolute top-1 right-0 z-10 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs hover:bg-slate-200 @md:right-1.5',
                         isToday(d) ? 'bg-blue-600 font-semibold text-white hover:bg-blue-700' : isSameMonth(d, month) ? 'text-slate-700' : 'text-slate-400',
                       )}
                       title="Open this day"
@@ -80,7 +84,7 @@ export function MonthGrid({
                     {hidden.length > 0 && (
                       <button
                         type="button"
-                        className="absolute left-1 rounded px-1 text-[11px] font-medium text-slate-600 hover:bg-slate-200"
+                        className="absolute left-0.5 rounded px-1 text-[11px] font-medium whitespace-nowrap text-slate-600 hover:bg-slate-200 @xl:left-1"
                         style={{ top: HEAD + MAX_LANES * LANE }}
                         onClick={(e) => {
                           e.stopPropagation()
@@ -89,7 +93,8 @@ export function MonthGrid({
                           onOpenGroup({ ...moreGroup(all, day, addDays(day, 1), true), label: format(day, 'EEEE d MMMM') })
                         }}
                       >
-                        +{hidden.length} more
+                        +{hidden.length}
+                        <span className="@max-xl:sr-only"> more</span>
                         {hidden.some((l) => clashes(l.item).length) && <AlertTriangle size={11} className="ml-1 inline text-amber-600" aria-label="some during an on-call turn" />}
                       </button>
                     )}
@@ -111,7 +116,7 @@ export function MonthGrid({
                         e.stopPropagation()
                         open(l.item)
                       }}
-                      className={clsx('absolute truncate rounded px-1.5 text-left text-[11px] leading-[18px]', timed ? 'text-slate-700 hover:bg-slate-100' : 'hover:brightness-95')}
+                      className={clsx('absolute truncate rounded text-left text-[11px] leading-[18px]', timed ? 'px-0.5 text-slate-700 hover:bg-slate-100 @xl:px-1.5' : 'px-1.5 hover:brightness-95')}
                       style={{
                         ...(timed ? {} : itemStyle(l.item)),
                         top: HEAD + l.lane * LANE,
@@ -127,8 +132,11 @@ export function MonthGrid({
                           ) : (
                             <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: itemStyle(l.item).backgroundColor }} />
                           )}
-                          <span className="mr-1 text-slate-500 tabular-nums">{hhmm(new Date(itemStart(l.item)))}</span>
-                          <TaskLabel task={l.item.task} withKey={false} />
+                          <span className="text-slate-500 tabular-nums @xl:mr-1">{hhmm(new Date(itemStart(l.item)))}</span>
+                          {/* A day on a phone has room for the time only. */}
+                          <span className="@max-xl:sr-only">
+                            <TaskLabel task={l.item.task} withKey={false} />
+                          </span>
                         </>
                       ) : l.item.kind === 'group' ? (
                         <>
