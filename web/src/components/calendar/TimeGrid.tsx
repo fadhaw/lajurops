@@ -7,7 +7,7 @@ import { itemEnd, itemId, itemStart, layoutLanes, layoutTimed, moreGroup, itemTa
 import type { Duty } from '../../lib/oncallCalendar'
 import type { Task } from '../../lib/types'
 import { hhmm, itemStyle, itemTitle, TaskLabel } from './items'
-import { OnCallRow, useClashText, useClashTitle } from './OnCall'
+import { OnCallRow, useClashText, useClashTitle, type OpenTurn } from './OnCall'
 
 const HOUR = 48 // px per hour
 const SLOT_MIN = 30
@@ -31,7 +31,7 @@ export function TimeGrid({
   items: CalendarItem[]
   /** Who is on call; null to leave it out. */
   duty: Duty | null
-  onOpenTurn: (turn: string) => void
+  onOpenTurn: OpenTurn
   onOpenTask: (t: Task) => void
   onOpenGroup: (g: TaskGroup) => void
   /** Creating by clicking or dragging over empty time; null when the user can't. */

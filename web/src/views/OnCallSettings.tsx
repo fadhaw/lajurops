@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { ChevronLeft, FolderKanban, Globe, Loader2, UserRound } from 'lucide-react'
 import { TEAM_CLS } from '../components/oncall/bits'
+import { ownTurns } from '../components/oncall/schedule'
 import { GoneBadge, PeopleList, personOptions } from '../components/oncall/SettingsLists'
 import { Page } from '../components/Page'
 import { SearchSelect } from '../components/SearchSelect'
 import { Button, Empty, inputCls, userName } from '../components/ui'
 import { useAccess } from '../lib/access'
-import { shortName, useOnCallSchedule, useOnCallSettings, useSaveOnCallSettings, type OnCallMember, type OnCallSettings as Settings } from '../lib/oncall'
+import { shortName, useOnCallSchedule, useOnCallSettings, useSaveOnCallSettings, type OnCallDay, type OnCallMember, type OnCallSettings as Settings } from '../lib/oncall'
 import { useUsers, useWorkspaces } from '../lib/queries'
 
 const TITLE = 'On-Call settings'
@@ -140,10 +141,9 @@ function SettingsForm({ start }: { start: Settings }) {
 
   /** People in no list who are still on call from today on. PIC5 is left out: that place isn't made of turns. */
   const stillAhead = useMemo(() => {
-    const turns = new Map<string, Set<string>>()
-    for (const x of schedule?.days ?? [])
-      if (x.user_id && x.pic !== 5 && x.day >= schedule!.today) turns.set(x.user_id, (turns.get(x.user_id) ?? new Set()).add(x.turn_start))
-    return [...turns].map(([id, t]) => ({ id, turns: t.size }))
+    const days = new Map<string, OnCallDay[]>()
+    for (const x of schedule?.days ?? []) if (x.user_id && x.pic !== 5 && x.day >= schedule!.today) days.set(x.user_id, [...(days.get(x.user_id) ?? []), x])
+    return [...days].map(([id, list]) => ({ id, turns: ownTurns(list).length }))
   }, [schedule]).filter((x) => !placeOf(x.id))
 
   const leave = () => {

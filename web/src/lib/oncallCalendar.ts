@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { format } from 'date-fns'
-import { useOnCallClashes, useOnCallSchedule, type OnCallClash, type OnCallDay, type OnCallSchedule, type Pic } from './oncall'
+import { addDays, format, parseISO } from 'date-fns'
+import { placeKey, useOnCallClashes, useOnCallSchedule, workByPlace, type ClashTask, type OnCallClash, type OnCallDay, type OnCallSchedule, type Pic } from './oncall'
 
 /** Days in a row with the same people on call, as columns of a calendar row. */
 export interface DutySegment {
@@ -10,7 +10,7 @@ export interface DutySegment {
   /** The people, by PIC. */
   list: OnCallDay[]
   days: string[]
-  /** The same people are on call in this turn before the first, or after the last column. */
+  /** The same people are on call before the first, or after the last column. */
   before: boolean
   after: boolean
 }
@@ -30,14 +30,17 @@ export interface Duty {
   clashes: (d: OnCallDay) => boolean
   /** Who is on call during a task that is important work. */
   onCallFor: (taskId: string) => OnCallClash[]
-  /** The clashes of a turn, by its first day. */
-  turnClashes: (turn: string) => OnCallClash[]
+  /** All days in a row around this one with the same people; first: only the first place counts. */
+  around: (day: string, first?: boolean) => string[]
+  /** The days of the person's own turn that this day belongs to. */
+  ownTurn: (d: OnCallDay) => string[]
+  /** Everyone's important work on a day. */
+  work: (day: string) => { pic: Pic; user_id: string; task: ClashTask }[]
 }
 
 export const dayKey = (d: Date) => format(d, 'yyyy-MM-dd')
 
-/** The day a moment falls on in a time zone. */
-const dayIn = (ms: number, tz: string) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: tz })
+const moveDay = (day: string, n: number) => dayKey(addDays(parseISO(day), n))
 
 /**
  * The calendar's on-call data, following its filters: one person's turns in
@@ -47,13 +50,10 @@ export function makeDuty(schedule: OnCallSchedule, clashes: OnCallClash[], works
   const byDay = new Map<string, OnCallDay[]>()
   for (const d of schedule.days) byDay.set(d.day, [...(byDay.get(d.day) ?? []), d])
 
-  const hit = new Set<string>()
+  const tasks = workByPlace(clashes, schedule.tz)
   const byTask = new Map<string, OnCallClash[]>()
   for (const c of clashes) {
     for (const t of c.tasks) {
-      const first = dayIn(Date.parse(t.start_at), schedule.tz)
-      const last = dayIn(Date.parse(t.end_at) - 1, schedule.tz) // ending at midnight doesn't touch the next day
-      for (const day of c.days) if (day >= first && day <= last) hit.add(`${day}/${c.pic}`)
       const have = byTask.get(t.id) ?? []
       if (!have.some((x) => x.user_id === c.user_id && x.pic === c.pic)) byTask.set(t.id, [...have, c])
     }
@@ -62,12 +62,22 @@ export function makeDuty(schedule: OnCallSchedule, clashes: OnCallClash[], works
   const on = (day: string, pic5 = false) =>
     (byDay.get(day) ?? []).filter((d) => (person ? d.user_id === person : workspaceId ? d.workspace_id === workspaceId : pic5 || d.pic !== 5))
 
+  const pick = (day: string, first: boolean) => (first ? on(day).slice(0, 1) : on(day))
+  // PIC5 is the same person every day, so there the rows of the spreadsheet keep the turns apart.
+  const id = (list: OnCallDay[]) => list.map((d) => `${d.pic}/${d.user_id}/${d.pic === 5 ? d.turn_start : ''}`).join()
+
+  /** The days in a row around one for which `same` holds. */
+  const spread = (day: string, same: (day: string) => boolean) => {
+    const out = [day]
+    while (same(moveDay(out[0], -1))) out.unshift(moveDay(out[0], -1))
+    while (same(moveDay(out.at(-1)!, 1))) out.push(moveDay(out.at(-1)!, 1))
+    return out
+  }
+
   const segments = (days: Date[], first = false) => {
-    const pick = (day: string) => (first ? on(day).slice(0, 1) : on(day))
-    const id = (list: OnCallDay[]) => list.map((d) => `${d.turn_start}/${d.pic}/${d.user_id}`).join()
     const out: DutySegment[] = []
     days.map(dayKey).forEach((day, i) => {
-      const list = pick(day)
+      const list = pick(day, first)
       if (!list.length) return
       const last = out.at(-1)
       if (last?.to === i && id(last.list) === id(list)) {
@@ -75,10 +85,9 @@ export function makeDuty(schedule: OnCallSchedule, clashes: OnCallClash[], works
         last.days.push(day)
       } else out.push({ from: i, to: i + 1, list, days: [day], before: false, after: false })
     })
-    const beside = (n: number) => dayKey(new Date(days[0].getFullYear(), days[0].getMonth(), days[0].getDate() + n))
     for (const s of out) {
-      s.before = s.from === 0 && id(pick(beside(-1))) === id(s.list)
-      s.after = s.to === days.length && id(pick(beside(days.length))) === id(s.list)
+      s.before = s.from === 0 && id(pick(moveDay(dayKey(days[0]), -1), first)) === id(s.list)
+      s.after = s.to === days.length && id(pick(moveDay(dayKey(days[0]), days.length), first)) === id(s.list)
     }
     return out
   }
@@ -89,9 +98,14 @@ export function makeDuty(schedule: OnCallSchedule, clashes: OnCallClash[], works
     hasRow: !!person || !workspaceId || schedule.teams.some((t) => t.workspace_id === workspaceId),
     on,
     segments,
-    clashes: (d) => hit.has(`${d.day}/${d.pic}`),
+    clashes: (d) => tasks.has(placeKey(d.day, d.pic)),
     onCallFor: (taskId) => byTask.get(taskId) ?? [],
-    turnClashes: (turn) => clashes.filter((c) => c.turn_start === turn),
+    around: (day, first = false) => {
+      const here = id(pick(day, first))
+      return here ? spread(day, (x) => id(pick(x, first)) === here) : [day]
+    },
+    ownTurn: (d) => spread(d.day, (x) => !!byDay.get(x)?.some((o) => o.pic === d.pic && o.user_id === d.user_id)),
+    work: (day) => (byDay.get(day) ?? []).flatMap((d) => (d.user_id ? (tasks.get(placeKey(day, d.pic)) ?? []).map((task) => ({ pic: d.pic, user_id: d.user_id!, task })) : [])),
   }
 }
 

@@ -70,8 +70,8 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
   const [grouped, setGroupedState] = useState(() => load(GROUP_KEY) !== 'off')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [showDuty, setShowDutyState] = useState(() => load(DUTY_KEY) !== 'off')
-  /** The side panel: a group's tasks, or an on-call turn by its first day. */
-  const [panel, setPanel] = useState<TaskGroup | { turn: string } | null>(null)
+  /** The side panel: a group's tasks, or the days of an on-call turn. */
+  const [panel, setPanel] = useState<TaskGroup | { turn: string[] } | null>(null)
   const { duty, available: hasDuty } = useDuty(workspaceId, assignee, showDuty)
   const setView = (v: View) => {
     setViewState(v)
@@ -87,7 +87,7 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
     save(DUTY_KEY, v ? 'on' : 'off')
     setPanel(null)
   }
-  const openTurn = (turn: string) => setPanel({ turn })
+  const openTurn = (turn: string[]) => setPanel({ turn })
   const { from, to } = rangeOf(view, anchor)
   const step = (n: number) => {
     setPanel(null)
@@ -266,7 +266,7 @@ export default function Calendar({ workspaceId }: { workspaceId?: string }) {
         </div>
         {panel &&
           ('turn' in panel ? (
-            duty && <TurnPanel turn={panel.turn} duty={duty} onClose={() => setPanel(null)} />
+            duty && <TurnPanel days={panel.turn} duty={duty} onClose={() => setPanel(null)} />
           ) : (
             <GroupPanel group={panel} duty={duty} byEnv={byEnv} projectOf={projectOf} onOpen={(id) => modal.openTask(id)} onClose={() => setPanel(null)} />
           ))}

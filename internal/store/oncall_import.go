@@ -219,7 +219,7 @@ func writeOnCallDays(ctx context.Context, tx pgx.Tx, list []OnCallDay) error {
 func onCallNotice(days []OnCallDay, today, userID string, changed int) map[string]any {
 	data := map[string]any{"days": changed}
 	var next *OnCallDay
-	for _, x := range days {
+	for _, x := range ownTurns(days) {
 		if str(x.UserID) != userID || x.Day < today {
 			continue
 		}

@@ -510,6 +510,48 @@ func TestSwapRules(t *testing.T) {
 	expect("no clash, no one to trade with", show("", nil, "2026-12-25", 1), "")
 }
 
+// The spreadsheet starts a new row when one person changes; for the others the
+// turn goes on.
+func TestTurnOverSeveralRows(t *testing.T) {
+	d := testOnCall(0)
+	d.put("2026-12-10", 2, "a1", "b1", "c1", "d1", "e")
+	d.put("2026-12-12", 1, "a2", "b1", "c1", "d1", "e")
+	d.put("2026-12-13", 3, "a3", "b2", "c2", "d2", "e")
+	d.put("2026-12-25", 2, "a1", "b3", "c3", "d3", "e")
+	d.put("2026-12-27", 1, "a1", "b3", "c4", "d3", "e")
+	d.work("b1", "Upgrade", "2026-12-10 09:00", "2026-12-10 10:00")
+	d.work("b1", "Release", "2026-12-12 09:00", "2026-12-12 10:00")
+
+	list := findClashes(d, "", "", "")
+	days := []string{"2026-12-10", "2026-12-11", "2026-12-12"}
+	if len(list) != 1 || list[0].TurnStart != "2026-12-10" || !slices.Equal(list[0].Days, days) || len(list[0].Tasks) != 2 {
+		t.Fatalf("clashes = %+v, want one turn of three days", list)
+	}
+	swaps, err := findSwaps(d, "b1", nil, "2026-12-10", 2)
+	if err != nil || len(swaps) != 2 {
+		t.Fatalf("swaps = %+v, %v, want b2 and b3", swaps, err)
+	}
+	for i, gives := range [][]string{{"2026-12-13", "2026-12-14", "2026-12-15"}, {"2026-12-25", "2026-12-26", "2026-12-27"}} {
+		if s := swaps[i]; !slices.Equal(s.Takes.Days, days) || !slices.Equal(s.Gives.Days, gives) {
+			t.Errorf("swap %d: takes %v, gives %v", i+1, s.Takes.Days, s.Gives.Days)
+		}
+	}
+	if n := onCallNotice(d.days, d.today, "b1", 3); n["next_start"] != "2026-12-10" || n["next_end"] != "2026-12-12" {
+		t.Errorf("notice = %v", n)
+	}
+	// Someone who has the first and the last day of a row still has one turn.
+	d.days[slices.IndexFunc(d.days, func(x OnCallDay) bool { return x.Day == "2026-12-14" && x.PIC == 1 })].UserID = ptr("a4")
+	starts := map[string]bool{}
+	for _, x := range ownTurns(d.days) {
+		if str(x.UserID) == "a3" {
+			starts[x.TurnStart] = true
+		}
+	}
+	if len(starts) != 1 {
+		t.Errorf("a3's turns start on %v, want one", starts)
+	}
+}
+
 func TestSwapsOfSharedTurn(t *testing.T) {
 	d := testOnCall(0)
 	d.put("2026-12-10", 3, "a1", "b1", "c1", "d1", "e")

@@ -153,7 +153,7 @@ tells each person when their next two turns are.
 
 | Tab | What it is for |
 |-----|----------------|
-| **Schedule** | The spreadsheet: one row per turn, one column per PIC. Only the current round is open; the others fold up to one line each. A person filter shows just one member's turns |
+| **Schedule** | The spreadsheet, with the same rows: one per turn, or several if someone changes during it. One column per PIC. Only the current round is open; the others fold up to one line each. A person filter shows just one member's turns |
 | **Month** | The same turns on a month calendar, with your own outlined. Prints on one page |
 | **Clashes** | A to-do list of turns that fall on important work, each with swaps that solve it. The number on the tab shows how many are left |
 | **People** | One team at a time, one line per member, with turns and important work on the same time axis. Admins can drag a turn to a teammate |
@@ -227,8 +227,10 @@ the app without typing it again. Only admins see the button.
 
 **How it fits the rest**
 
-- **An import counts as a plan,** not as a change by hand. Each row is one turn, and the next **Plan rotation** continues
-  from the last one.
+- **An import counts as a plan,** not as a change by hand. The next **Plan rotation** continues from the last row.
+- **A turn can be several rows.** The spreadsheet starts a new row when one person changes. For the others the turn goes
+  on: days in a row in the same place are one turn, in "Your next turn", notifications, clashes, swaps and the calendars.
+  Only the Schedule tab shows the rows as they are.
 - **Only the pasted days change.** The rest of the schedule stays as it is.
 - **Past days** already in the schedule are never changed. Past days it doesn't have yet are added, so a first import can
   include the history that the rotation continues from.
@@ -288,12 +290,14 @@ day. Changes are collected at the bottom of the page and nothing is saved until 
 
 On-call appears in the existing calendars, so nobody has to compare two pages.
 
-- **Week and Day:** one thin row above the all-day tasks, with the PICs of each turn side by side.
+- **Week and Day:** one thin row above the all-day tasks, with the PICs side by side. A new block starts when one of
+  them changes.
 - **Month:** a band behind the day numbers with the first PIC.
 - **Agenda:** one line at the start of each day.
 - **Clashes:** the task gets an amber edge and says who is on call, for example "ANG: PIC2". Where there is no room for
   that, it gets a small warning triangle, and the name is in the tooltip.
-- **Clicking** the row opens the turn in the side panel, with a link that opens the On-Call page at that turn.
+- **Clicking** the row opens the turn in the side panel, with a link that opens the On-Call page at that turn. People
+  whose own turn is longer or shorter have its dates next to their name.
 
 The row follows the calendar's own filters. With everyone selected it shows PIC1 to PIC4 (Day and Agenda have
 room for PIC5 too); with one person selected, only that person's turns; in a workspace, only that team's. An **On call**

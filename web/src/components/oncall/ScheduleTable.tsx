@@ -2,24 +2,24 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { format } from 'date-fns'
 import { AlertTriangle, ChevronRight, UserRound } from 'lucide-react'
-import { useTurns, type ClashTask, type OnCallClash, type OnCallSchedule, type Pic } from '../../lib/oncall'
+import { placeKey, useTurns, workByPlace, type ClashTask, type OnCallClash, type OnCallSchedule, type Pic } from '../../lib/oncall'
 import { useMe, useUsers } from '../../lib/queries'
 import { SearchSelect } from '../SearchSelect'
 import { Button, Empty, userName } from '../ui'
 import { Person, teamCls } from './bits'
-import { clashesByPlace, clashKey, count, formatDay, formatDays, formatSpan, formatWeekdays, groupRounds, inZone, PICS, placeParts, type Round, type TurnRow } from './schedule'
+import { count, formatDay, formatDays, formatSpan, formatWeekdays, groupRounds, inZone, PICS, placeParts, type Round, type TurnRow } from './schedule'
 
 // Below lg every row is a card with its places in two columns. Changing a
 // table's display removes its meaning for screen readers, hence the roles.
 const rowCls = 'grid grid-cols-2 lg:table-row'
 const cellCls = 'block text-left align-top font-normal lg:table-cell'
 
-/** The spreadsheet: one row per turn, one column per place, folded by round. */
+/** The spreadsheet, with the same rows: one per turn, or several if someone changes during it; one column per place, folded by round. */
 export function ScheduleTable({ schedule, clashes, ready, person, focus, onPerson }: { schedule: OnCallSchedule; clashes: OnCallClash[]; ready: boolean; person: string; focus: string; onPerson: (id: string) => void }) {
   const { today, teams } = schedule
   const turns = useTurns(schedule.days)
   const rounds = useMemo(() => groupRounds(turns), [turns])
-  const tasks = useMemo(() => clashesByPlace(clashes), [clashes])
+  const tasks = useMemo(() => workByPlace(clashes, schedule.tz), [clashes, schedule.tz])
   // A link can point to one turn, by its first day.
   const target = rounds.find((r) => r.turns.some((t) => t.start === focus))
   const [older, setOlder] = useState(() => !!target?.turns.some((t) => t.start === focus && t.end < today))
@@ -218,10 +218,9 @@ function Place({ turn, pic, me, person, tasks, tz }: { turn: TurnRow; pic: Pic; 
       <span aria-hidden className="block text-xs text-slate-500 lg:hidden">
         PIC{pic}
       </span>
-      {parts.map((part, i) => {
+      {parts.map((part) => {
         const id = part.user_id
-        // Someone with two parts of a turn gets their tasks once.
-        const hits = id && parts.findIndex((p) => p.user_id === id) === i ? (tasks.get(clashKey(turn.start, pic, id)) ?? []) : []
+        const hits = id ? [...new Set(part.days.flatMap((day) => tasks.get(placeKey(day, pic)) ?? []))] : []
         return (
           <div key={part.days[0]}>
             <Person id={id} className={clsx(pic === 5 ? 'text-slate-500' : id === me && 'font-bold')} />

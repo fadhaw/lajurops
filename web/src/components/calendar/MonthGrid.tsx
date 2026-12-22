@@ -6,7 +6,7 @@ import { itemId, itemStart, itemTasks, layoutLanes, moreGroup } from '../../lib/
 import type { Duty } from '../../lib/oncallCalendar'
 import type { Task } from '../../lib/types'
 import { hhmm, itemStyle, itemTitle, TaskLabel } from './items'
-import { OnCallBands, useClashTitle } from './OnCall'
+import { OnCallBands, useClashTitle, type OpenTurn } from './OnCall'
 
 const LANE = 20
 const MAX_LANES = 3
@@ -29,7 +29,7 @@ export function MonthGrid({
   items: CalendarItem[]
   /** Who is on call; null to leave it out. */
   duty: Duty | null
-  onOpenTurn: (turn: string) => void
+  onOpenTurn: OpenTurn
   onOpenTask: (t: Task) => void
   onOpenGroup: (g: TaskGroup) => void
   onCreate: ((start: Date, end: Date, allDay: boolean) => void) | null

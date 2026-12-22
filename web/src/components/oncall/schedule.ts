@@ -94,7 +94,7 @@ export function groupRounds(turns: Turn[]): Round[] {
 }
 
 /** Who has a place, in order: one part, or several if people share the turn. */
-export function placeParts(turn: TurnRow, pic: Pic): { user_id: string | null; days: string[] }[] {
+export function placeParts(turn: Pick<TurnRow, 'days' | 'pics'>, pic: Pic): { user_id: string | null; days: string[] }[] {
   const byDay = new Map(turn.pics[pic].map((d) => [d.day, d.user_id]))
   const who = (day: string) => byDay.get(day) ?? null
   return runs(turn.days, (d) => d, (a, b) => who(a) === who(b))
@@ -108,13 +108,15 @@ export function placeParts(turn: TurnRow, pic: Pic): { user_id: string | null; d
     }, [])
 }
 
-export const clashKey = (turnStart: string, pic: Pic, userId: string) => `${turnStart}/${pic}/${userId}`
-export const clashesByPlace = (clashes: OnCallClash[]) => new Map(clashes.map((c) => [clashKey(c.turn_start, c.pic, c.user_id), c.tasks]))
+export const clashKey = (c: OnCallClash) => `${c.turn_start}/${c.pic}/${c.user_id}`
+
+/** Someone's own turns: days in a row in the same place, also over several rows of the spreadsheet. */
+export const ownTurns = (days: OnCallDay[]) => runs(days, (d) => d.day, (a, b) => a.pic === b.pic)
 
 /** "Your next turn: Dec 16–18 as PIC4 (in 2 days), then …"; null without any. */
 export function nextTurns(s: OnCallSchedule, userId: string): string | null {
   const mine = s.days.filter((d) => d.user_id === userId && d.day >= s.today)
-  const [a, b] = runs(mine, (d) => d.day, (x, y) => x.pic === y.pic).map((r) => ({ pic: r[0].pic, from: r[0].day, to: r.at(-1)!.day }))
+  const [a, b] = ownTurns(mine).map((r) => ({ pic: r[0].pic, from: r[0].day, to: r.at(-1)!.day }))
   if (!a) return null
   const wait = daysBetween(s.today, a.from)
   const first =

@@ -2,12 +2,12 @@ import clsx from 'clsx'
 import { format, isToday } from 'date-fns'
 import { AlertTriangle, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { groupTurns, shortName, type OnCallClash, type Pic } from '../../lib/oncall'
+import { shortName, type OnCallClash, type OnCallDay, type Pic } from '../../lib/oncall'
 import { segmentClashes, type Duty } from '../../lib/oncallCalendar'
 import { useMe, useUsers } from '../../lib/queries'
 import type { User } from '../../lib/types'
 import { Person, PicChip, teamCls } from '../oncall/bits'
-import { formatDays, formatWeekdays, groupRounds, inZone, PICS, placeParts } from '../oncall/schedule'
+import { formatDays, inZone, PICS, placeParts } from '../oncall/schedule'
 import { useTaskModal } from '../TaskModal'
 import { userName } from '../ui'
 import { hhmm } from './items'
@@ -47,8 +47,11 @@ const Warn = ({ className }: { className?: string }) => (
   </>
 )
 
-/** Week and day view: one block per turn, with its people side by side. */
-export function OnCallRow({ days, duty, onOpenTurn }: { days: Date[]; duty: Duty; onOpenTurn: (turn: string) => void }) {
+/** Opens some days in the side panel. */
+export type OpenTurn = (days: string[]) => void
+
+/** Week and day view: one block for as long as the same people are on call, side by side. */
+export function OnCallRow({ days, duty, onOpenTurn }: { days: Date[]; duty: Duty; onOpenTurn: OpenTurn }) {
   const me = useMe().data?.id
   const { byId } = useUsers()
   const { person } = duty
@@ -65,7 +68,7 @@ export function OnCallRow({ days, duty, onOpenTurn }: { days: Date[]; duty: Duty
         <button
           key={s.days[0]}
           type="button"
-          onClick={() => onOpenTurn(s.list[0].turn_start)}
+          onClick={() => onOpenTurn(duty.around(s.days[0]))}
           title="Show this turn"
           className="relative mx-0.5 flex min-w-0 flex-wrap content-center items-center gap-x-2.5 gap-y-0.5 overflow-hidden rounded bg-slate-100 px-1.5 py-[3px] text-left text-xs ring-1 ring-slate-200 ring-inset hover:ring-slate-400"
           style={{ gridColumn: `${s.from + 1} / ${s.to + 1}`, gridRow: 1 }}
@@ -96,7 +99,7 @@ export function OnCallRow({ days, duty, onOpenTurn }: { days: Date[]; duty: Duty
 }
 
 /** Month view: bands behind the day numbers of one week, with the first place only. */
-export function OnCallBands({ days, duty, onOpenTurn }: { days: Date[]; duty: Duty; onOpenTurn: (turn: string) => void }) {
+export function OnCallBands({ days, duty, onOpenTurn }: { days: Date[]; duty: Duty; onOpenTurn: OpenTurn }) {
   const me = useMe().data?.id
   return (
     <>
@@ -109,7 +112,7 @@ export function OnCallBands({ days, duty, onOpenTurn }: { days: Date[]; duty: Du
             title="Show this turn"
             onClick={(e) => {
               e.stopPropagation()
-              onOpenTurn(d.turn_start)
+              onOpenTurn(duty.around(s.days[0], true))
             }}
             className={clsx(
               'absolute top-0.5 flex h-[21px] items-center gap-1 rounded px-1 text-left text-[10px] @xl:text-xs hover:brightness-95',
@@ -136,12 +139,12 @@ export function OnCallBands({ days, duty, onOpenTurn }: { days: Date[]; duty: Du
 }
 
 /** Agenda: everyone on call that day in one line. */
-export function OnCallLine({ day, duty, onOpenTurn }: { day: string; duty: Duty; onOpenTurn: (turn: string) => void }) {
+export function OnCallLine({ day, duty, onOpenTurn }: { day: string; duty: Duty; onOpenTurn: OpenTurn }) {
   const me = useMe().data?.id
   const list = duty.on(day, true)
   if (!list.length) return null
   return (
-    <button type="button" title="Show this turn" onClick={() => onOpenTurn(list[0].turn_start)} className="flex w-full items-center gap-3 border-b border-slate-100 px-3 py-1.5 text-left text-sm hover:bg-slate-50">
+    <button type="button" title="Show this turn" onClick={() => onOpenTurn(duty.around(day))} className="flex w-full items-center gap-3 border-b border-slate-100 px-3 py-1.5 text-left text-sm hover:bg-slate-50">
       <span className="w-24 shrink-0 text-xs text-slate-500">on call</span>
       <span className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1">
         {list.map((d) => (
@@ -156,25 +159,35 @@ export function OnCallLine({ day, duty, onOpenTurn }: { day: string; duty: Duty;
   )
 }
 
-/** One turn in the side panel, with everyone in it. */
-export function TurnPanel({ turn: start, duty, onClose }: { turn: string; duty: Duty; onClose: () => void }) {
+/** Who is on call on some days in a row, each with the dates of their own turn if those differ. */
+export function TurnPanel({ days: asked, duty, onClose }: { days: string[]; duty: Duty; onClose: () => void }) {
   const me = useMe().data?.id
   const { byId } = useUsers()
   const modal = useTaskModal()
   const { schedule } = duty
-  const turn = groupRounds(groupTurns(schedule.days.filter((d) => d.turn_start === start)))[0]?.turns[0]
-  const work = duty.turnClashes(start).flatMap((c) => c.tasks.map((task) => ({ task, user: c.user_id, key: `${task.id}/${c.pic}/${c.user_id}` })))
+  const all = schedule.days.filter((d) => asked.includes(d.day))
+  const days = [...new Set(all.map((d) => d.day))]
+  const turn = { days, pics: Object.fromEntries(PICS.map((p) => [p, all.filter((d) => d.pic === p)])) as Record<Pic, OnCallDay[]> }
+  // Work that goes past midnight is there on two days.
+  const work = [...new Map(days.flatMap(duty.work).map((w) => [`${w.task.id}/${w.pic}/${w.user_id}`, w]))]
+  const dates = (pic: Pic, part: string[], shared: boolean) => {
+    const d = turn.pics[pic].find((x) => x.day === part[0])
+    const own = d?.user_id && pic !== 5 ? duty.ownTurn(d) : part
+    // Someone can have two parts of these days; then each says its own.
+    return shared || own.length !== days.length ? formatDays(own.length > part.length ? own : part) : ''
+  }
   return (
-    <SidePanel title={turn ? `On call, ${formatDays(turn.days)}` : 'On call'} subtitle={turn ? 'Handover at midnight' : 'This turn isn’t in the schedule any more.'} onClose={onClose}>
-      {turn && (
+    <SidePanel title={days.length ? `On call, ${formatDays(days)}` : 'On call'} subtitle={days.length ? 'Handover at midnight' : 'These days aren’t in the schedule any more.'} onClose={onClose}>
+      {days.length > 0 && (
         <div className="relative min-h-0 flex-1 overflow-y-auto">
           <ol className="divide-y divide-slate-100">
             {PICS.flatMap((pic: Pic) =>
               placeParts(turn, pic)
                 .filter((p) => p.user_id || turn.pics[pic].length)
-                .map((part, _, all) => {
+                .map((part, _, parts) => {
                   const user = part.user_id ? byId.get(part.user_id) : undefined
                   const team = turn.pics[pic].find((d) => d.day === part.days[0])?.workspace_id ?? null
+                  const when = dates(pic, part.days, parts.length > 1)
                   const name = schedule.teams.find((t) => t.workspace_id === team)?.name
                   return (
                     <li key={`${pic}/${part.days[0]}`} className="flex items-start gap-2 px-3 py-2 text-sm">
@@ -184,7 +197,7 @@ export function TurnPanel({ turn: start, duty, onClose }: { turn: string; duty: 
                       <span className="min-w-0">
                         {user && !user.deleted_at ? <span className="font-medium">{user.id === me ? 'You' : userName(user)}</span> : <Person id={part.user_id} />}
                         {user?.initial && user.id !== me && <span className="text-slate-500"> {user.initial}</span>}
-                        {all.length > 1 && <span className="text-xs text-slate-500"> {formatWeekdays(part.days) || formatDays(part.days)}</span>}
+                        {when && <span className="text-xs whitespace-nowrap text-slate-500"> {when}</span>}
                         {name && <span className="block truncate text-xs text-slate-500">{name}</span>}
                       </span>
                     </li>
@@ -194,9 +207,9 @@ export function TurnPanel({ turn: start, duty, onClose }: { turn: string; duty: 
           </ol>
           {work.length > 0 && (
             <div className="border-t border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900">
-              <p className="text-sm font-semibold">Important work in this turn</p>
+              <p className="text-sm font-semibold">Important work on these days</p>
               <ul className="mt-1 space-y-1 text-xs">
-                {work.map(({ task: t, user, key }) => (
+                {work.map(([key, { task: t, user_id: user }]) => (
                   <li key={key}>
                     <button type="button" className="text-left hover:underline" onClick={() => modal.openTask(t.id)}>
                       {user === me ? 'You' : shortName(byId.get(user))}: {t.title}, {format(inZone(t.start_at, schedule.tz), 'EEE HH:mm')}–{hhmm(inZone(t.end_at, schedule.tz))}
@@ -207,7 +220,7 @@ export function TurnPanel({ turn: start, duty, onClose }: { turn: string; duty: 
             </div>
           )}
           <div className="border-t border-slate-200 p-3">
-            <Link to={`/oncall?turn=${start}`} className="block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <Link to={`/oncall?turn=${all[0].turn_start}`} className="block rounded-md border border-slate-300 bg-white px-3 py-1.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">
               Open in On-Call
             </Link>
           </div>

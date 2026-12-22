@@ -123,6 +123,33 @@ func (s *Store) OnCallClashes(ctx context.Context, now time.Time, userID string,
 	return findClashes(d, userID, from, to), nil
 }
 
+// ownTurns gives every day the start of the person's own turn: the turn_start
+// of its first row. The spreadsheet starts a new row when anyone in it changes,
+// so whoever stays in the same place the next day is still in the same turn.
+// The days must be in order.
+func ownTurns(days []OnCallDay) []OnCallDay {
+	type key struct {
+		user string
+		pic  int
+	}
+	type turn struct{ start, row, day string }
+	last := map[key]turn{}
+	out := slices.Clone(days)
+	for i, x := range out {
+		if x.UserID == nil {
+			continue
+		}
+		k := key{*x.UserID, x.PIC}
+		t, ok := last[k]
+		if !ok || (x.TurnStart != t.row && x.Day != addDays(t.day, 1)) {
+			t.start = x.TurnStart
+		}
+		last[k] = turn{t.start, x.TurnStart, x.Day}
+		out[i].TurnStart = t.start
+	}
+	return out
+}
+
 func findClashes(d onCallData, userID, from, to string) []OnCallClash {
 	type key struct {
 		turn string
@@ -130,7 +157,7 @@ func findClashes(d onCallData, userID, from, to string) []OnCallClash {
 		user string
 	}
 	turns := map[key]*OnCallClash{}
-	for _, x := range d.days {
+	for _, x := range ownTurns(d.days) {
 		if x.UserID == nil || x.PIC == 5 || x.Day < d.today || (userID != "" && *x.UserID != userID) {
 			continue
 		}
@@ -162,7 +189,8 @@ func findClashes(d onCallData, userID, from, to string) []OnCallClash {
 	return out
 }
 
-// OnCallSwaps lists teammates who could take over a turn, best first. A
+// OnCallSwaps lists teammates who could take over a turn, best first. turn is
+// the start of someone's own turn, as in a clash. A
 // non-empty userID limits it to turns that person holds; visible are the
 // workspaces the caller can open (nil: all).
 func (s *Store) OnCallSwaps(ctx context.Context, now time.Time, userID string, visible []string, turn string, pic int) ([]OnCallSwap, error) {
@@ -178,13 +206,12 @@ func findSwaps(d onCallData, userID string, visible []string, turn string, pic i
 	var team *string                 // the turn's
 	held := map[string][]OnCallDay{} // everyone's days
 	left := map[string][]string{}    // who has which days of the turn, from today on
-	todaysTurn, handover := "", d.today
-	for _, x := range d.days {
-		if x.Day == d.today {
-			todaysTurn = x.TurnStart
-		}
-		if x.TurnStart == todaysTurn {
-			handover = max(handover, x.Day) // the last day of today's turn
+	todaysRow, handover := "", d.today
+	for i, x := range ownTurns(d.days) {
+		if row := d.days[i].TurnStart; x.Day == d.today {
+			todaysRow = row
+		} else if row == todaysRow {
+			handover = max(handover, x.Day) // the last day of today's row
 		}
 		here := x.TurnStart == turn && x.PIC == pic
 		if here {

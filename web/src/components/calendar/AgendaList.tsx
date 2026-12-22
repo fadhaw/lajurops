@@ -6,7 +6,7 @@ import type { Task } from '../../lib/types'
 import { EnvBadge } from '../Environments'
 import { StatusPill } from '../ui'
 import { hhmm, taskStyle, TaskLabel } from './items'
-import { ClashTag, OnCallLine } from './OnCall'
+import { ClashTag, OnCallLine, type OpenTurn } from './OnCall'
 
 /** A day-by-day list of the range's tasks: all-day work first, then by time. */
 export function AgendaList({
@@ -23,7 +23,7 @@ export function AgendaList({
   tasks: Task[]
   /** Who is on call; null to leave it out. */
   duty: Duty | null
-  onOpenTurn: (turn: string) => void
+  onOpenTurn: OpenTurn
   projectOf: (t: Task) => Task | undefined
   onOpenTask: (t: Task) => void
 }) {

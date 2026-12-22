@@ -23,7 +23,7 @@ export function ClashList({ clashes, schedule, isAdmin }: { clashes: OnCallClash
       </p>
       <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm tabular-nums">
         {clashes.map((c, i) => (
-          <ClashItem key={clashKey(c.turn_start, c.pic, c.user_id)} clash={c} schedule={schedule} isAdmin={isAdmin} load={i < LOAD_FIRST} />
+          <ClashItem key={clashKey(c)} clash={c} schedule={schedule} isAdmin={isAdmin} load={i < LOAD_FIRST} />
         ))}
       </ul>
     </div>

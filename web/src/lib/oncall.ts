@@ -53,6 +53,7 @@ export interface ClashTask {
 
 /** One person's turn that falls on important work. */
 export interface OnCallClash {
+  /** The first day of the row where the person's own turn starts; the turn can go on in the next rows. */
   turn_start: string
   pic: Pic
   user_id: string
@@ -218,6 +219,24 @@ export function useSetInitial() {
 }
 
 // --- turns ---
+
+/** The day a moment falls on in a time zone. */
+const dayIn = (ms: number, tz: string) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: tz })
+
+export const placeKey = (day: string, pic: Pic) => `${day}/${pic}`
+
+/** The important work of whoever has a place, on each day it falls on: see placeKey. */
+export function workByPlace(clashes: OnCallClash[], tz: string): Map<string, ClashTask[]> {
+  const out = new Map<string, ClashTask[]>()
+  for (const c of clashes) {
+    for (const t of c.tasks) {
+      const first = dayIn(Date.parse(t.start_at), tz)
+      const last = dayIn(Math.max(Date.parse(t.end_at) - 1, Date.parse(t.start_at)), tz) // ending at midnight doesn't touch the next day
+      for (const day of c.days) if (day >= first && day <= last) out.set(placeKey(day, c.pic), [...(out.get(placeKey(day, c.pic)) ?? []), t])
+    }
+  }
+  return out
+}
 
 export interface Turn {
   start: string
