@@ -69,7 +69,7 @@ export default function OnCall() {
     return (
       <>
         {clashError && <div className="mb-3">{clashError}</div>}
-        <ScheduleTable schedule={s} clashes={clashes.data ?? []} person={params.get('person') ?? ''} onPerson={setPerson} />
+        <ScheduleTable schedule={s} clashes={clashes.data ?? []} ready={!clashes.isPending} person={params.get('person') ?? ''} focus={params.get('turn') ?? ''} onPerson={setPerson} />
       </>
     )
   }
@@ -90,7 +90,7 @@ export default function OnCall() {
         </div>
       }
     >
-      <div className="h-full overflow-y-auto">{body()}</div>
+      <div className="relative h-full overflow-y-auto">{body()}</div>
       {pasting && <PasteDialog onClose={() => setPasting(false)} />}
     </Page>
   )

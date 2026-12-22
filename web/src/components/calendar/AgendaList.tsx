@@ -1,22 +1,29 @@
 import clsx from 'clsx'
 import { addDays, format, isToday, startOfDay } from 'date-fns'
 import { colorForId, pillStyle } from '../../lib/colors'
+import { dayKey, type Duty } from '../../lib/oncallCalendar'
 import type { Task } from '../../lib/types'
 import { EnvBadge } from '../Environments'
 import { StatusPill } from '../ui'
 import { hhmm, taskStyle, TaskLabel } from './items'
+import { ClashTag, OnCallLine } from './OnCall'
 
 /** A day-by-day list of the range's tasks: all-day work first, then by time. */
 export function AgendaList({
   from,
   to,
   tasks,
+  duty,
   projectOf,
+  onOpenTurn,
   onOpenTask,
 }: {
   from: Date
   to: Date
   tasks: Task[]
+  /** Who is on call; null to leave it out. */
+  duty: Duty | null
+  onOpenTurn: (turn: string) => void
   projectOf: (t: Task) => Task | undefined
   onOpenTask: (t: Task) => void
 }) {
@@ -30,12 +37,12 @@ export function AgendaList({
         return s < next && e > d.getTime()
       })
       .sort((a, b) => Number(a.type === 'hourly') - Number(b.type === 'hourly') || Date.parse(a.start_at!) - Date.parse(b.start_at!) || a.number - b.number)
-    if (rows.length) days.push({ day: d, rows })
+    if (rows.length || duty?.on(dayKey(d), true).length) days.push({ day: d, rows })
   }
   if (!days.length) return <p className="p-8 text-center text-sm text-slate-500">Nothing scheduled in this period.</p>
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="relative h-full overflow-y-auto">
       {days.map(({ day, rows }) => (
         <section key={day.toISOString()}>
           <h3 className={clsx('sticky top-0 z-10 flex justify-between border-y border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold', isToday(day) ? 'text-blue-700' : 'text-slate-700')}>
@@ -44,6 +51,7 @@ export function AgendaList({
               {format(day, 'MMMM d, yyyy')} · {rows.length} task{rows.length === 1 ? '' : 's'}
             </span>
           </h3>
+          {duty && <OnCallLine day={dayKey(day)} duty={duty} onOpenTurn={onOpenTurn} />}
           <ul className="divide-y divide-slate-100">
             {rows.map((t) => {
               const p = projectOf(t)
@@ -57,6 +65,7 @@ export function AgendaList({
                     <span className="min-w-0 flex-1 truncate text-slate-800">
                       <TaskLabel task={t} />
                     </span>
+                    {duty && <ClashTag clashes={duty.onCallFor(t.id)} />}
                     {t.environment_name && <EnvBadge name={t.environment_name} color={t.environment_color} size="xs" />}
                     {p && (
                       <span className="max-w-40 shrink-0 truncate rounded px-1.5 text-[11px] font-medium" style={pillStyle(colorForId(p.id))}>

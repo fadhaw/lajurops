@@ -74,7 +74,7 @@ export function PasteDialog({ onClose }: { onClose: () => void }) {
           />
         ) : (
           <form
-            className="space-y-4 overflow-y-auto p-4 sm:p-5"
+            className="relative space-y-4 overflow-y-auto p-4 sm:p-5"
             onSubmit={(e) => {
               e.preventDefault()
               if (text.trim()) setChecking(true)

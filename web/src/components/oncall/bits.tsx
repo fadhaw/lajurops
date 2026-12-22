@@ -5,10 +5,10 @@ import { userName } from '../ui'
 
 /** Colours of the three teams, by their order in the settings; the last one is for no team. */
 export const TEAM_CLS = [
-  { text: 'text-blue-700', border: 'border-blue-600', 1: 'bg-blue-600 text-white', 2: 'bg-blue-100 text-slate-900', 3: 'border-[1.5px] border-blue-600 text-slate-900' },
-  { text: 'text-fuchsia-700', border: 'border-fuchsia-700', 1: 'bg-fuchsia-700 text-white', 2: 'bg-fuchsia-100 text-slate-900', 3: 'border-[1.5px] border-fuchsia-700 text-slate-900' },
-  { text: 'text-teal-700', border: 'border-teal-700', 1: 'bg-teal-700 text-white', 2: 'bg-teal-100 text-slate-900', 3: 'border-[1.5px] border-teal-700 text-slate-900' },
-  { text: 'text-slate-600', border: 'border-slate-500', 1: 'bg-slate-600 text-white', 2: 'bg-slate-200 text-slate-900', 3: 'border-[1.5px] border-slate-500 text-slate-900' },
+  { text: 'text-blue-700', band: 'bg-blue-100', border: 'border-blue-600', 1: 'bg-blue-600 text-white', 2: 'bg-blue-100 text-slate-900', 3: 'border-[1.5px] border-blue-600 text-slate-900' },
+  { text: 'text-fuchsia-700', band: 'bg-fuchsia-100', border: 'border-fuchsia-700', 1: 'bg-fuchsia-700 text-white', 2: 'bg-fuchsia-100 text-slate-900', 3: 'border-[1.5px] border-fuchsia-700 text-slate-900' },
+  { text: 'text-teal-700', band: 'bg-teal-100', border: 'border-teal-700', 1: 'bg-teal-700 text-white', 2: 'bg-teal-100 text-slate-900', 3: 'border-[1.5px] border-teal-700 text-slate-900' },
+  { text: 'text-slate-600', band: 'bg-slate-100', border: 'border-slate-500', 1: 'bg-slate-600 text-white', 2: 'bg-slate-200 text-slate-900', 3: 'border-[1.5px] border-slate-500 text-slate-900' },
 ]
 export const teamCls = (teams: OnCallSchedule['teams'], id: string | null) => TEAM_CLS[teams.findIndex((t) => t.workspace_id === id)] ?? TEAM_CLS[3]
 

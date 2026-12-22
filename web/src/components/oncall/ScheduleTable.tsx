@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { format } from 'date-fns'
 import { AlertTriangle, ChevronRight, UserRound } from 'lucide-react'
@@ -15,14 +15,20 @@ const rowCls = 'grid grid-cols-2 lg:table-row'
 const cellCls = 'block text-left align-top font-normal lg:table-cell'
 
 /** The spreadsheet: one row per turn, one column per place, folded by round. */
-export function ScheduleTable({ schedule, clashes, person, onPerson }: { schedule: OnCallSchedule; clashes: OnCallClash[]; person: string; onPerson: (id: string) => void }) {
+export function ScheduleTable({ schedule, clashes, ready, person, focus, onPerson }: { schedule: OnCallSchedule; clashes: OnCallClash[]; ready: boolean; person: string; focus: string; onPerson: (id: string) => void }) {
   const { today, teams } = schedule
   const turns = useTurns(schedule.days)
   const rounds = useMemo(() => groupRounds(turns), [turns])
   const tasks = useMemo(() => clashesByPlace(clashes), [clashes])
-  const [older, setOlder] = useState(false)
+  // A link can point to one turn, by its first day.
+  const target = rounds.find((r) => r.turns.some((t) => t.start === focus))
+  const [older, setOlder] = useState(() => !!target?.turns.some((t) => t.start === focus && t.end < today))
   // Rounds opened or closed by hand, by first day.
-  const [toggled, setToggled] = useState<Record<string, boolean>>({})
+  const [toggled, setToggled] = useState<Record<string, boolean>>(() => (target ? { [target.start]: true } : {}))
+  // Again when the clashes are in, because they make the rows above taller.
+  useEffect(() => {
+    document.getElementById(`turn-${focus}`)?.scrollIntoView({ block: 'center' })
+  }, [focus, ready])
   const me = useMe().data?.id
   const { byId } = useUsers()
 
@@ -79,7 +85,7 @@ export function ScheduleTable({ schedule, clashes, person, onPerson }: { schedul
                       rows.map((t) => (
                         <Fragment key={t.start}>
                           {t !== round.turns[0] && gapShown(t) && <GapRow gap={t.gap!} />}
-                          <Row turn={t} today={today} me={me} person={person} tasks={tasks} tz={schedule.tz} />
+                          <Row turn={t} focused={t.start === focus} today={today} me={me} person={person} tasks={tasks} tz={schedule.tz} />
                         </Fragment>
                       ))}
                   </tbody>
@@ -187,11 +193,11 @@ function GapRow({ gap }: { gap: NonNullable<TurnRow['gap']> }) {
   )
 }
 
-function Row({ turn, today, me, person, tasks, tz }: { turn: TurnRow; today: string; me?: string; person: string; tasks: Map<string, ClashTask[]>; tz: string }) {
+function Row({ turn, focused, today, me, person, tasks, tz }: { turn: TurnRow; focused: boolean; today: string; me?: string; person: string; tasks: Map<string, ClashTask[]>; tz: string }) {
   const now = turn.days.includes(today)
   const past = turn.end < today
   return (
-    <tr role="row" className={clsx(rowCls, 'border-b border-slate-200 pb-2 last:border-b-0 lg:pb-0', now && 'bg-blue-50 shadow-[inset_3px_0_var(--color-blue-600)]', past && 'text-slate-500')}>
+    <tr id={`turn-${turn.start}`} role="row" className={clsx(rowCls, 'border-b border-slate-200 pb-2 last:border-b-0 lg:pb-0', focused && 'outline-2 -outline-offset-2 outline-blue-500', now && 'bg-blue-50 shadow-[inset_3px_0_var(--color-blue-600)]', past && 'text-slate-500')}>
       <th role="rowheader" scope="row" className={clsx(cellCls, 'col-span-2 px-3 pt-2 pb-1 lg:py-2 lg:pr-2 lg:pl-7.5')}>
         <span className="font-semibold">{formatDays(turn.days)}</span> {now ? <b className="text-xs font-semibold text-blue-700">now</b> : <span className="text-xs text-slate-500">{formatWeekdays(turn.days)}</span>}
       </th>

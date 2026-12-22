@@ -171,7 +171,7 @@ const key = ['oncall']
 export const useOnCallSchedule = () => useQuery({ queryKey: [...key, 'days'], queryFn: () => api<OnCallSchedule>('/oncall/days') })
 
 /** Turns from today on that fall on important work: everyone's for admins, else your own. */
-export const useOnCallClashes = () => useQuery({ queryKey: [...key, 'clashes'], queryFn: () => api<OnCallClash[]>('/oncall/clashes') })
+export const useOnCallClashes = (enabled = true) => useQuery({ queryKey: [...key, 'clashes'], queryFn: () => api<OnCallClash[]>('/oncall/clashes'), enabled })
 
 /** Who could take over someone's part of a turn, best first. */
 export const useOnCallSwaps = (turnStart: string, pic: Pic, userId: string, enabled = true) =>

@@ -1,6 +1,6 @@
 # On-call schedule: system design
 
-**Status:** step 1 of the [build order](#build-order) is built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
+**Status:** step 1 of the [build order](#build-order) and the calendar views of step 2 are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
 a browser; "View as" at the top right switches between an admin and a member).
 
 The whole bureau shares **one** on-call line of five people, called in order from PIC1 to PIC5. LajurOps is where the
@@ -289,11 +289,13 @@ On-call appears in the existing calendars, so nobody has to compare two pages.
 - **Week and Day:** one thin row above the all-day tasks, with the PICs of each turn side by side.
 - **Month:** a band behind the day numbers with the first PIC.
 - **Agenda:** one line at the start of each day.
-- **Clashes:** the task gets an amber edge and says who is on call, for example "Arif: PIC2".
-- **Clicking** the row opens the turn in the side panel, with a link to the On-Call page.
+- **Clashes:** the task gets an amber edge and says who is on call, for example "ANG: PIC2". Where there is no room for
+  that, it gets a small warning triangle, and the name is in the tooltip.
+- **Clicking** the row opens the turn in the side panel, with a link that opens the On-Call page at that turn.
 
-The row follows the calendar's own filters. With everyone selected it shows PIC1 to PIC4; with one person selected, only
-that person's turns; in a workspace, only that team's. An **On call** switch next to the filters hides it.
+The row follows the calendar's own filters. With everyone selected it shows PIC1 to PIC4 (Day and Agenda have
+room for PIC5 too); with one person selected, only that person's turns; in a workspace, only that team's. An **On call**
+switch next to the filters hides it.
 
 Two alternatives are in the mockup. A separate row for each PIC takes three to four times the height every week.
 Ordinary all-day events are less work to build, but only three all-day rows fit, so on-call would disappear into
@@ -451,8 +453,8 @@ Two limits to know about:
 
 1. **Show the schedule** (built). Initials for users, tables, settings page, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
    menu, demo data. This is enough to use the app with the spreadsheet.
-2. **Calendars.** The on-call row and clash marks in all four calendar views, the warning while creating a task, and the
-   Month tab with printing.
+2. **Calendars.** The on-call row and clash marks in all four calendar views (built), the warning while creating a task,
+   and the Month tab with printing.
 3. **People tab** with days and weekend days per person, and a reminder before a turn.
 4. **Make the schedule in LajurOps.** This choice on the settings page, plan rotation, suggested swaps with one click, single-day changes,
    dragging turns, and a warning when the plan is about to run out. Only needed if the bureau wants to stop using Excel.

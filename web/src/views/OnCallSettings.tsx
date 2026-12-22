@@ -188,7 +188,7 @@ function SettingsForm({ start }: { start: Settings }) {
         </>
       }
     >
-      <div className="-m-4 h-[calc(100%+2rem)] overflow-y-auto p-4 md:-m-6 md:h-[calc(100%+3rem)] md:p-6">
+      <div className="relative -m-4 h-[calc(100%+2rem)] overflow-y-auto p-4 md:-m-6 md:h-[calc(100%+3rem)] md:p-6">
         <form id="oncall-settings" noValidate onSubmit={submit} className="max-w-[1100px] space-y-4">
           <button type="button" onClick={leave} className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline">
             <ChevronLeft size={14} /> On-Call

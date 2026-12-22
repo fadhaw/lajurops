@@ -118,7 +118,7 @@ export function PasteCheck({
 
   return (
     <>
-      <div ref={top} tabIndex={-1} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 focus:outline-none sm:p-5">
+      <div ref={top} tabIndex={-1} className="relative min-h-0 flex-1 space-y-4 overflow-y-auto p-4 focus:outline-none sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-slate-600">
             {rows.length > 0 && `${count(rows.length, 'row')}${datesOf(rows)}. `}Nothing is saved yet.
