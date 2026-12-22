@@ -123,7 +123,7 @@ spreadsheet without anyone noticing. The page shows when it was last pasted and 
 someone who is ill, an admin changes the spreadsheet and pastes the changed rows again; one row is enough. The rotation
 rules above are then up to whoever fills in the spreadsheet.
 
-The setting can be changed at any time, and the schedule stays as it is.
+This setting can be changed at any time, and the schedule stays as it is.
 
 ## Initials
 
@@ -161,6 +161,31 @@ rounds. Before saving, it shows the dates of each round, how many days and weeke
 the work planned so far, and which hand-made changes would be overwritten. It never touches days that have passed or the
 turn in progress, and it continues each team's list from where the last plan stopped.
 
+## The settings page
+
+**Settings** on the On-Call page opens a page of its own, for admins only. It holds what rarely changes, and nothing
+applies until it is saved.
+
+| Setting | What it does |
+|---------|--------------|
+| **Where the schedule is made** | In Excel (the default) or in LajurOps, see above |
+| **Fewest free days between two turns** | Below this, the app warns. Starts at 7 |
+| **Days per turn** | Only for planning in LajurOps, starts at 3. In Excel, the dates of each row decide |
+| **Time zone** | Whose midnight is the handover |
+| **Teams** | The members of each of the three teams. Each team is a workspace, chosen when on-call is first set up |
+| **PIC4** | The people who share this place |
+| **PIC5** | The one person who always has it |
+
+**The lists matter in Excel mode too.** The import uses them to warn about two people from one team or someone unusual in
+PIC4, to fill an empty PIC5 cell, and to suggest who could swap. The People tab uses them to group people.
+
+- A person is in one list only. Adding someone who is already in another list moves them.
+- **Changing a list never changes the schedule.** If someone taken off a list still has turns ahead, the page says how
+  many, so they can be replaced in the spreadsheet or swapped.
+- The order of the members is not set here. It only matters for planning in LajurOps, and is set in **Plan rotation**.
+
+Initials are not here but on the Users page, because they belong to the person.
+
 ## Importing from Excel
 
 The bureau already keeps its schedule in a spreadsheet. **Paste from Excel**, next to **Plan rotation**, brings it into
@@ -168,9 +193,9 @@ the app without typing it again. Only admins see the button.
 
 1. **Copy** the rows in Excel and paste them into the dialog. It expects the spreadsheet's own columns:
 
-   | Date | PIC1 | PIC2 | PIC3 | PIC4 | PIC5 |
-   |------|------|------|------|------|------|
-   | 7 Dec 2026 - 9 Dec 2026 | BBR | LMT | LWB | OHD | AAN |
+   | Date Start | Date End | PIC 1 | PIC 2 | PIC 3 | PIC 4 | PIC 5 |
+   |------------|----------|-------|-------|-------|-------|-------|
+   | 7 Dec 2026 | 9 Dec 2026 | BBR | LMT | LWB | OHD | AAN |
 
 2. **Check** the preview. Every row says whether it is new, changed, the same, in the past or has a problem. Changed
    places show who was there before, and turns that clash with important work are marked.
@@ -178,8 +203,9 @@ the app without typing it again. Only admins see the button.
 
 **What it can read**
 
-- **Dates:** a range in one cell, a single day, or start and end in two columns. `7 Dec 2026`, `2026-12-07` and
-  `7/12/2026` all work, with English or Indonesian month names. Numbers are always read day first.
+- **Dates:** `7 Dec 2026`, `7-Dec-26`, `2026-12-07` and `7/12/2026` all work, with English or Indonesian month names.
+  Excel copies dates the way it shows them. Numbers are always read day first; if the spreadsheet shows the month first,
+  the turns come out weeks long and the import stops. The end date is the last day on call.
 - **Columns:** the header row is optional. With one, the PIC columns can be in any order.
 - **People:** initials, full names, usernames or email addresses. A first name is enough if only one person has it. For any other
   name, the dialog asks once who it is and uses the answer for all rows. It never guesses.
@@ -277,7 +303,7 @@ Ordinary all-day events are less work to build, but only three all-day rows fit,
 | | Admins | Members |
 |---|---|---|
 | See the whole schedule | yes | yes |
-| Plan the rotation, import from Excel | yes | no |
+| Plan the rotation, import from Excel, change settings | yes | no |
 | Change who is on call on a day | yes | no, they ask an admin |
 | See clashes with tasks | everyone's | their own |
 
@@ -361,8 +387,8 @@ page reloads.
 | `GET /api/oncall/days?from=&to=` | The schedule, and which day is "today" in the bureau's time zone | signed in |
 | `GET /api/oncall/clashes?from=&to=` | Turns that clash, with their tasks | admins: all; others: their own |
 | `GET /api/oncall/swaps?turn=&pic=` | Teammates who could take over, best first | admins: any turn; others: their own |
-| `GET /api/oncall/rotation` | Teams, member order, PIC4 and PIC5 | signed in |
-| `PUT /api/oncall/rotation` | Change them | admin |
+| `GET /api/oncall/settings` | Everything on the settings page: the options, teams, member order, PIC4 and PIC5 | signed in |
+| `PUT /api/oncall/settings` | Change them; all or nothing | admin |
 | `POST /api/oncall/plan?dry_run=` | Preview or save a plan for a period | admin |
 | `POST /api/oncall/import?dry_run=` | Check or save pasted turns: dates and one person per PIC; all or nothing | admin |
 | `PATCH /api/users/{id}/initial` | Set or clear a person's initials | admin |
@@ -407,7 +433,7 @@ trying things out.
 
 | Case | What happens |
 |------|--------------|
-| Someone joins a team | They are added to the list and take part from the next plan, starting at the next handover |
+| Someone joins a team | They are added on the settings page. In Excel mode they simply appear in the next import; otherwise they take part from the next plan, starting at the next handover |
 | Someone is away for a long time | They are unticked in the plan dialog and keep their place in the list |
 | Two people would have the same initials | The second one is refused, with a message saying who has them |
 | Someone leaves | They are removed from the list and the order continues with the next person. If the account is deleted before a new plan is saved, their days show "Nobody assigned" |
@@ -422,12 +448,12 @@ Two limits to know about:
 
 ## Build order
 
-1. **Show the schedule.** Initials for users, tables, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
+1. **Show the schedule.** Initials for users, tables, settings page, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
    menu, demo data. This is enough to use the app with the spreadsheet.
 2. **Calendars.** The on-call row and clash marks in all four calendar views, the warning while creating a task, and the
    Month tab with printing.
 3. **People tab** with days and weekend days per person, and a reminder before a turn.
-4. **Make the schedule in LajurOps.** The setting, plan rotation, suggested swaps with one click, single-day changes,
+4. **Make the schedule in LajurOps.** This choice on the settings page, plan rotation, suggested swaps with one click, single-day changes,
    dragging turns, and a warning when the plan is about to run out. Only needed if the bureau wants to stop using Excel.
 
 Each phase can be released on its own.
@@ -445,8 +471,8 @@ incident log, on-call pay, a live link to the spreadsheet, uploading .xlsx files
   person with a clash in the traded turns, two places on one day, a different number of days, or a new gap of less than
   7 free days. Taking the first
   suggestion for each of the 11 clashes solves all of them.
-- **Import:** tried in the mockup with a changed plan, new months, rows with mistakes, two date columns and nine ways of
-  writing dates. It has not been tried with the bureau's real spreadsheet.
+- **Import:** tried in the mockup with a changed plan, new months, rows with mistakes, a range in one cell and twelve
+  ways of writing dates. It has not been tried with the bureau's real spreadsheet.
 - **Initials:** the column was tried on a temporary database. It refuses duplicates, lowercase letters and other lengths.
 - **Tables:** created on a throwaway copy of the demo database and filled with the three-month plan, with a trade, a
   double booking (refused), deleting a workspace in the rotation (refused) and deleting a person. The clash rule finds

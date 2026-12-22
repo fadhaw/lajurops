@@ -91,14 +91,16 @@ dialog { width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 12px; 
 #plan .pl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } #plan .pl h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--c); } #plan .pl li { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid #f1f5f9; } #plan .pl label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; font-weight: 400; color: var(--ink); } #plan .pl input { width: 15px; height: 15px; flex: none; margin: 0; accent-color: var(--blue); } #plan .pl li.out label { color: var(--soft); text-decoration: line-through; } #plan .pl li button { padding: 4px; border-radius: 4px; color: #64748b; line-height: 0; } #plan .pl li button:hover { background: #f1f5f9; color: var(--ink); } #plan .pl li button:disabled { opacity: .25; cursor: default; } #plan .pl li svg { width: 14px; height: 14px; }
 #plan .pr { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px 28px; padding: 12px 14px; border-radius: 8px; background: #f1f5f9; } #plan .rounds li { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 10px; padding-top: 5px; } .dotc { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 3px; background: var(--c); } #plan .facts { display: grid; gap: 5px; align-content: start; } #plan .btn.xs { justify-self: start; }
 #plan .all { max-height: 250px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; } #plan .all li { display: grid; grid-template-columns: 118px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 5px 12px; border-top: 1px solid #f1f5f9; } #plan .all li:first-child { border: 0; } #plan .pe { position: sticky; bottom: -18px; justify-content: flex-end; margin: 0 -20px -18px; padding: 12px 20px; background: #fff; border-top: 1px solid var(--line); }
-#set form { display: grid; gap: 14px; } #set label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; font-size: 14px; font-weight: 400; } #set label:has(:checked) { border-color: var(--blue); background: #eff6ff; } #set input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: var(--blue); }
 .tell.tell { display: flex; align-items: center; gap: 8px; order: -1; margin-right: auto; font-size: 13px; font-weight: 400; } .tell.tell input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--blue); }
-#set .rest input { display: inline-block; width: 58px; padding: 3px 6px; margin: 0 2px; } .ini { width: 56px; padding: 3px 7px; border: 1px solid var(--edge); border-radius: 6px; font-weight: 600; text-transform: uppercase; } .ini::placeholder { font-weight: 400; }
+#set { display: grid; gap: 16px; max-width: 1100px; } #set section { padding: 16px 18px; display: grid; gap: 12px; } #set h2 { font-size: 15px; } #set .two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } #set .pickone { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; } #set .pickone:has(:checked) { border-color: var(--blue); background: #eff6ff; } #set .pickone input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: var(--blue); }
+#set .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } #set .fields > *, #set .five { display: grid; gap: 4px; align-content: start; justify-items: start; } #set input[type=number] { width: 72px; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; } #set .five { max-width: 420px; }
+#set .lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start; } #set .lists h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--c); font-size: 14px; font-weight: 600; } #set .lists li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; border-bottom: 1px solid #f1f5f9; } #set .lists li button { padding: 1px 6px; border-radius: 4px; color: var(--soft); } #set .lists li button:hover { background: #f1f5f9; color: var(--ink); } #set .lists li button:disabled { opacity: .3; cursor: default; } #set .lists select { width: 100%; margin-top: 8px; }
+.ini { width: 56px; padding: 3px 7px; border: 1px solid var(--edge); border-radius: 6px; font-weight: 600; text-transform: uppercase; } .ini::placeholder { font-weight: 400; }
 /* Paste from Excel */
 #imp { width: min(1120px, calc(100vw - 24px)); max-height: calc(100vh - 24px); } #imp form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } #imp textarea { width: 100%; border: 1px solid var(--edge); border-radius: 6px; padding: 8px 10px; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre; resize: vertical; } #imp .hint { display: grid; gap: 2px; list-style: disc; padding-left: 18px; } #imp .ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 6px; background: #e2e8f0; }
 #imp .scroll { overflow: auto; border: 1px solid var(--line); border-radius: 8px; } #imp .pv { max-height: 46vh; } .xl { width: 100%; border-collapse: collapse; font-size: 13px; } .xl th { padding: 5px 10px; text-align: left; font-weight: 600; font-size: 12px; background: #f1f5f9; } .xl thead th { position: sticky; top: 0; z-index: 1; } .xl td { padding: 6px 10px; border-top: 1px solid var(--line); border-left: 1px solid #f1f5f9; vertical-align: top; white-space: nowrap; } .xl td .warn { white-space: normal; } .xl tr.dim td { color: var(--soft); } .xl td.ch { background: #eff6ff; } .xl tr.bad td, .xl td.un { background: var(--warn-bg); } .xl td.un { font-weight: 600; color: var(--warn); }
 #imp .st.nw, #imp .st.cg { font-weight: 600; color: #1d4ed8; } #imp .st.e { font-weight: 600; color: var(--warn); } #imp .who-is { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: center; margin-top: 6px; font-size: 13px; color: inherit; } #imp .sum { display: grid; gap: 3px; } #imp .pe { position: sticky; bottom: -18px; z-index: 2; justify-content: flex-end; flex-wrap: wrap; margin: 0 -20px -18px; padding: 12px 20px; background: #fff; border-top: 1px solid var(--line); }
-@media (max-width: 860px) { #imp .who-is { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { #set .two-up, #set .fields { grid-template-columns: minmax(0, 1fr); } #set .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } #imp .who-is { grid-template-columns: minmax(0, 1fr); } }
 .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: #0f172a; color: #fff; z-index: 70; box-shadow: 0 6px 20px #0f172a40; }
 
 @media (max-width: 1180px) { .two { grid-template-columns: minmax(0, 1fr); } .pane { position: static; } .cal { flex-direction: column; } .cal > .gp { width: auto; } }
@@ -128,7 +130,8 @@ const NAMES = {
 const INITIAL = { alice: 'AAN', omar: 'OHD', maya: 'MYC', rina: 'RHT', bob: 'BBR', dimas: 'DPR', hana: 'HSZ', yusuf: 'YSD', sari: 'SWJ', ingrid: 'IOL', rafael: 'RCO', mei: 'MLN', tomas: 'TNV', fajar: 'FHD', leo: 'LMT', nina: 'NKW', priya: 'PNR', arif: 'ANG', ayu: 'AYP', kenji: 'KMR', fatima: 'FZH', jonas: 'JBG', chloe: 'CDB', putri: 'PMH', lukas: 'LWB', dewi: 'DLS', amir: 'ARH', elena: 'EPT', bayu: 'BNG', samuel: 'SOS', intan: 'IPS', marta: 'MRC', sofia: 'SAL', victor: 'VCH' }
 const TEAMS = { OPS: 'Platform Operations', APP: 'Product Engineering', DATA: 'Data & Reporting' }
 const POOLS = { OPS: ['bob', 'dimas', 'hana', 'yusuf', 'sari', 'ingrid', 'rafael', 'mei', 'tomas', 'fajar'], APP: ['leo', 'nina', 'priya', 'arif', 'ayu', 'daniel', 'kenji', 'fatima', 'jonas', 'chloe', 'putri'], DATA: ['lukas', 'dewi', 'amir', 'elena', 'bayu', 'samuel', 'intan', 'marta', 'sofia', 'victor'] }
-const PIC4 = ['omar', 'maya', 'rina'], PIC5 = 'alice', ADMINS = [PIC5, ...PIC4]
+const PIC4 = ['omar', 'maya', 'rina'], ADMINS = ['alice', ...PIC4]
+let PIC5 = 'alice', ZONE = 'Asia/Jakarta', TURN = 3
 const TODAY = '2026-12-14', NOW = '2026-12-14T09:20', START = '2026-12-07', LENGTH = 3
 const TASKS = [
   {"k":"APP-6","ws":"APP","type":"daily","st":"in_progress","pri":"high","title":"Single sign-on for business accounts","from":"2026-11-30T00:00","to":"2026-12-18T00:00","who":["leo"],"env":"Dev"},
@@ -621,13 +624,45 @@ function planChange(e) {
   planDraw(); (id ? $('#' + id) : $(`#plan [data-in="${who}"]`))?.focus()
 }
 
-// --- Settings (admins): where the schedule is made ---
-function openSettings() {
-  const d = $('#set') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'set' })), o = (v, l, t) => `<label><input type="radio" name="source" value="${v}" ${source === v ? 'checked' : ''}><span><b>${l}</b><span class="block soft">${t}</span></span></label>`
-  d.setAttribute('aria-labelledby', 'set-title'); d.returnValue = ''
-  d.innerHTML = `<form method="dialog"><h1 id="set-title">Where do you make the schedule?</h1>${o('excel', 'In Excel', 'LajurOps only shows it and finds clashes. The one way to change it is Paste from Excel.')}${o('app', 'In LajurOps', 'Admins can also plan the rotation, swap turns and change days here.')}<p class="rest">Warn when a member has fewer than <input type="number" id="rest" min="0" max="30" value="${REST}" aria-label="Free days between two turns"> free days between two turns</p><div class="row" style="justify-content:flex-end"><button class="btn">Cancel</button><button class="btn main" value="ok">Save</button></div></form>`
-  d.onclose = () => { if (d.returnValue !== 'ok') return; REST = Math.max(0, Math.min(30, +$('#rest').value || 0)); source = d.querySelector('input:checked').value; discard(); sel = null; draw(); toast(source === 'excel' ? 'The schedule now only comes from Excel.' : 'Admins can now change the schedule here.') }
-  d.showModal()
+// --- Settings (admins): a page of its own. Nothing applies until Save. ---
+let S = null
+const openSettings = () => { go('settings'); S = { source, rest: REST, turn: TURN, zone: ZONE, five: PIC5, lists: { ...Object.fromEntries(Object.keys(POOLS).map((k) => [k, [...POOLS[k]]])), any: [...PIC4] } } }
+const LISTS = () => ({ ...TEAMS, any: 'PIC4' }), listOf = (p) => Object.keys(S.lists).find((k) => S.lists[k].includes(p))
+/** People taken off a list who still have turns ahead. The schedule keeps them until it is changed. */
+const leftOver = () => Object.keys(NAMES).filter((p) => !listOf(p) && p !== S.five).map((p) => [p, new Set(days.filter((d) => d.pic < 5 && d.day >= TODAY && d.who === p).map((d) => d.turn)).size]).filter(([, x]) => x)
+function settings() {
+  const o = (v, l, t) => `<label class="pickone"><input type="radio" name="source" value="${v}" ${S.source === v ? 'checked' : ''}><span><b>${l}</b><span class="block soft">${t}</span></span></label>`
+  const add = (k) => { const opt = (p) => `<option value="${p}">${INITIAL[p] ? INITIAL[p] + '  ' : ''}${NAMES[p]}</option>`, free = Object.keys(NAMES).filter((p) => p !== S.five && !listOf(p))
+    return `<select class="sel" data-add="${k}" aria-label="Add someone to ${esc(LISTS()[k])}"><option value="">Add a person…</option>${free.length ? `<optgroup label="In no list">${free.map(opt).join('')}</optgroup>` : ''}${Object.entries(LISTS()).filter(([x]) => x !== k).map(([x, l]) => `<optgroup label="Move from ${esc(l)}">${S.lists[x].map(opt).join('')}</optgroup>`).join('')}</select>` }
+  const list = (k, l) => `<div class="${k}"><h3><span class="cut">${esc(l)}</span><span class="s soft">${n(S.lists[k].length, 'person').replace('persons', 'people')}</span></h3><ul>${S.lists[k].map((p) => `<li><span class="cut">${both(p)}</span><button data-off="${p}" aria-label="Remove ${NAMES[p]}" title="Remove" ${S.lists[k].length < 2 ? 'disabled' : ''}>✕</button></li>`).join('')}</ul>${add(k)}</div>`
+  const left = leftOver(), fiveFrom = Object.keys(NAMES).filter((p) => !listOf(p) || p === S.five)
+  return shell('oncall', `<div><button class="link s" data-leave>‹ On-Call</button><h1>On-Call settings</h1></div><div class="push row"><button class="btn" data-leave>Cancel</button><button class="btn main" data-set-save>Save</button></div>`, `<div id="set">
+    <section class="card"><h2>Where do you make the schedule?</h2><div class="two-up">${o('excel', 'In Excel', 'LajurOps only shows it and finds clashes. The one way to change it is Paste from Excel.')}${o('app', 'In LajurOps', 'Admins can also plan the rotation, swap turns and change days here.')}</div></section>
+    <section class="card"><h2>Turns and rest</h2><div class="fields"><label><span>Fewest free days between two turns</span><input type="number" id="rest" min="0" max="30" value="${S.rest}"><span class="s soft">Below this, the app warns. It doesn’t apply to PIC4.</span></label>
+      ${S.source === 'app' ? `<label><span>Days per turn</span><input type="number" id="turn" min="1" max="14" value="${S.turn}"><span class="s soft">Used by the next Plan rotation.</span></label>` : '<div><span>Days per turn</span><p class="b">Set by Excel</p><span class="s soft">Each row is one turn, as long as its dates.</span></div>'}
+      <label><span>Time zone</span><select class="sel" id="zone">${['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'Asia/Singapore'].map((x) => `<option ${x === S.zone ? 'selected' : ''}>${x}</option>`).join('')}</select><span class="s soft">Handover is at midnight here.</span></label></div></section>
+    <section class="card"><h2>Who is on call</h2><p class="soft">${S.source === 'excel' ? 'The import uses this to point out people in an unusual place. It never changes the schedule.' : 'Plan rotation uses this. The order is set there.'} Each person is in one list only.</p>
+      ${left.length ? `<p class="note">Still in the schedule: ${left.map(([p, x]) => `<b>${first(p)}</b> with ${n(x, 'turn')}`).join(', ')}. ${S.source === 'excel' ? 'Change them in Excel and paste again.' : 'Swap them, or plan the rotation again.'}</p>` : ''}
+      <div class="lists">${Object.entries(LISTS()).map(([k, l]) => list(k, l)).join('')}</div>
+      <label class="five"><span>PIC5, every day</span><select class="sel" id="five">${fiveFrom.map((p) => `<option value="${p}" ${p === S.five ? 'selected' : ''}>${INITIAL[p] ? INITIAL[p] + '  ' : ''}${NAMES[p]}</option>`).join('')}</select><span class="s soft">Also used when a PIC5 cell in Excel is empty. Lists people who are in no list above.</span></label></section></div>`)
+}
+/** True if the click or change belonged to the settings page. */
+function settingsClick(b) {
+  const d = b.dataset
+  if ('leave' in d) go('oncall')
+  else if (d.off) { const k = listOf(d.off); S.lists[k] = S.lists[k].filter((p) => p !== d.off) }
+  else if ('setSave' in d) {
+    source = S.source; REST = S.rest; TURN = S.turn; ZONE = S.zone; PIC5 = S.five; Object.keys(POOLS).forEach((k) => { POOLS[k] = S.lists[k] }); PIC4.splice(0, 99, ...S.lists.any)
+    discard(); go('oncall'); draw(); toast('Settings saved.'); return true
+  } else return false
+  draw(); return true
+}
+function settingsChange(t) {
+  const num = (lo, hi, old) => t.value === '' ? old : Math.max(lo, Math.min(hi, Math.round(+t.value)))
+  if (t.name === 'source') S.source = t.value; else if (t.id === 'rest') S.rest = num(0, 30, S.rest); else if (t.id === 'turn') S.turn = num(1, 14, S.turn); else if (t.id === 'zone') S.zone = t.value; else if (t.id === 'five') S.five = t.value
+  else if (t.dataset.add && t.value) { const from = listOf(t.value); if (from && S.lists[from].length < 2) toast(`${LISTS()[from]} needs at least one person.`); else { if (from) S.lists[from] = S.lists[from].filter((p) => p !== t.value); S.lists[t.dataset.add].push(t.value) } }
+  else return
+  const sel = t.id ? '#' + t.id : t.name ? `[value=${t.value}]` : `[data-add=${t.dataset.add}]`; draw(); $(`#set ${sel}`)?.focus()
 }
 
 // --- Paste from Excel (admins): read the cells, match the names, show what changes, then import. ---
@@ -635,15 +670,16 @@ let X = null
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' '), MONTHS_ID = { mei: 4, agu: 7, ags: 7, okt: 9, des: 11, peb: 1 }
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 const teamOf = (p) => Object.keys(POOLS).find((k) => POOLS[k].includes(p))
-/** One date: 7 Dec 2026, Dec 7 2026, 2026-12-07 or 7/12/2026 (always day first). */
+/** One date: 7 Dec 2026, 7-Dec-26, Dec 7 2026, 2026-12-07 or 7/12/2026 (always day first). */
 function readDate(s) {
   s = plain(s).replace(/^[a-z]+,\s*/, '').replace(/,/g, ''); let m, y, mo, d
   const month = (w) => MONTHS_ID[w.slice(0, 3)] ?? MONTHS.indexOf(w.slice(0, 3))
   if ((m = s.match(/^(\d{4})-(\d\d?)-(\d\d?)$/))) [y, mo, d] = [+m[1], m[2] - 1, +m[3]]
-  else if ((m = s.match(/^(\d\d?)[/.-](\d\d?)[/.-](\d{4})$/))) [y, mo, d] = [+m[3], m[2] - 1, +m[1]]
-  else if ((m = s.match(/^(\d\d?)[ -]([a-z]+)[ -](\d{4})$/))) [y, mo, d] = [+m[3], month(m[2]), +m[1]]
+  else if ((m = s.match(/^(\d\d?)[/.-](\d\d?)[/.-](\d{4}|\d\d)$/))) [y, mo, d] = [+m[3], m[2] - 1, +m[1]]
+  else if ((m = s.match(/^(\d\d?)[ -]([a-z]+)[ -](\d{4}|\d\d)$/))) [y, mo, d] = [+m[3], month(m[2]), +m[1]]
   else if ((m = s.match(/^([a-z]+) (\d\d?) (\d{4})$/))) [y, mo, d] = [+m[3], month(m[1]), +m[2]]
   else return null
+  if (y < 100) y += 2000
   const out = new Date(y, mo, d, 12); return out.getMonth() === mo && out.getDate() === d ? iso(out) : null
 }
 /** A day or a range in one cell. "7 - 9 Dec 2026" takes the month and year from the end. */
@@ -669,12 +705,12 @@ const alike = (s) => isCode(s) ? Object.keys(NAMES).filter((p) => !INITIAL[p] &&
 function readPaste(text) {
   const cells = text.replace(/\r/g, '').split('\n').filter((l) => l.trim()).map((l) => l.split(l.includes('\t') ? '\t' : ';').map((c) => c.trim().replace(/^"|"$/g, '')))
   const head = cells[0]?.some((c) => /^pic\s*\d$/i.test(c)) ? cells.shift() : null
-  const two = !!cells[0]?.[1] && !!readDate(cells[0][1]) // start and end in two columns
+  const two = head ? /date|end|tanggal|selesai/i.test(head[1] ?? '') : cells.some((c) => c[1] && readDate(c[1])) // date start and date end; otherwise one cell holds the range
   const col = (k) => { const i = head ? head.findIndex((h) => new RegExp(`^pic\\s*${k}$`, 'i').test(h)) : -1; return head ? i : k + (two ? 1 : 0) }
   const unknown = [], used = {}
   const rows = cells.map((c, i) => {
-    const r = { i, err: [], warn: [], raw: c[0], ps: [] }, d = two ? [readDate(c[0]), readDate(c[1] ?? '')] : readDates(c[0])
-    if (!d?.[0] || !d[1]) r.err.push(`Can’t read the date “${c[0]}”`)
+    const r = { i, err: [], warn: [], raw: two ? `${c[0]} – ${c[1] ?? ''}` : c[0], ps: [] }, d = two ? [readDate(c[0]), readDate(c[1] ?? '')] : readDates(c[0])
+    if (!d?.[0] || !d[1]) r.err.push(two && !c[1] ? 'The end date is missing' : `Can’t read the date “${two && d[0] ? c[1] : c[0]}”`)
     else if (d[1] < d[0]) r.err.push('Ends before it starts')
     else if (diff(d[0], d[1]) > 13) r.err.push(`${diff(d[0], d[1]) + 1} days long. Is the month written first?`)
     else { [r.a, r.b] = d; r.days = range(r.a, diff(r.a, r.b) + 1); const twice = r.days.find((x) => used[x] !== undefined); if (twice) r.err.push(`${show(twice, MD)} is also in row ${used[twice] + 1}`); r.days.forEach((x) => { used[x] ??= i }) }
@@ -705,14 +741,14 @@ function readPaste(text) {
 const EXAMPLES = {
   changed: ['Changed plan', () => ['10 Dec 2026 - 12 Dec 2026|Dimas Pratama|Nina Kowalski|Dewi Lestari|Maya Chen', '13 Dec 2026 - 15 Dec 2026|Hana Suzuki|Priya Nair|Amir Rahman|Rina Hartono', '16 Dec 2026 - 18 Dec 2026|Yusuf Demir|Ayu Permata|Elena Petrova|Omar Haddad', '19 Dec 2026 - 21 Dec 2026|Sari Wijaya|Arif Nugroho|Bayu Nugraha|Maya Chen', '22 Dec 2026 - 24 Dec 2026|Ingrid Olsen|DPK|Samuel Osei|Rina Hartono', '25 Dec 2026 - 27 Dec 2026|Rafael Costa|Kenji Mori|Intan Puspita|Omar Haddad', '28 Dec 2026 - 30 Dec 2026|Mei|Fatima Zahra|Marta Ricci|Maya Chen', '31 Dec 2026 - 2 Jan 2027|Tomas Novak|Jonas Berg|Sofia Almeida|Rina Hartono'].map((l) => (l + '|Alice Anderson').split('|').map((c) => INITIAL[readName(c)] ?? c).join('|'))],
   next: ['New months', () => plan({ teams: POOLS, pic4: PIC4, pic5: PIC5, count: 10, past: PLANNED }).map((t, i) => { const a = addDays(START, (PLANNED.length + i) * LENGTH), f = (s) => noon(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); return [`${f(a)} - ${f(addDays(a, 2))}`, ...t.order.map((k) => NAMES[t.pics[k]]), NAMES[t.pic4], i ? '' : NAMES[t.pic5]].join('|') })],
-  wrong: ['With mistakes', () => ['16 Dec 2026 - 18 Dec 2026|Yusuf Demir|Arif Nugroho|Elena Petrova|Omar Haddad|Alice Anderson', '18 Dec 2026 - 21 Dec 2026|Sari Wijaya|Ayu Permata|Bayu Nugraha|Maya Chen|Alice Anderson', '22 Dec 2026 - 24 Dec 2026|Ingrid Olsen|Samuel Osei|Samuel Osei|Rina Hartono|Alice Anderson', '25 Desember|Rafael Costa|Kenji Mori|Intan Puspita|Omar Haddad|Alice Anderson']],
+  wrong: ['With mistakes', () => ['16 Dec 2026 - 18 Dec 2026|Yusuf Demir|Arif Nugroho|Elena Petrova|Omar Haddad|Alice Anderson', '18 Dec 2026 - 21 Dec 2026|Sari Wijaya|Ayu Permata|Bayu Nugraha|Maya Chen|Alice Anderson', '22 Dec 2026 - 24 Dec 2026|Ingrid Olsen|Samuel Osei|Samuel Osei|Rina Hartono|Alice Anderson', '25 Dec 2026 - 27 Dec|Rafael Costa|Kenji Mori|Intan Puspita|Omar Haddad|Alice Anderson']],
 }
 function openImport() {
   X = { text: '', names: {}, step: 1, tell: true }
   const d = $('#imp') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'imp' }))
   d.setAttribute('aria-labelledby', 'imp-title')
   d.onclick = (e) => { const s = e.target.closest('button')?.dataset; if (!s) return
-    if (s.ex) { X.text = ['Date|PIC1|PIC2|PIC3|PIC4|PIC5', ...EXAMPLES[s.ex][1]()].join('\n').replaceAll('|', '\t'); X.names = {}; X.step = 2; impDraw() }
+    if (s.ex) { X.text = ['Date Start|Date End|PIC 1|PIC 2|PIC 3|PIC 4|PIC 5', ...EXAMPLES[s.ex][1]().map((l) => l.replace(' - ', '|'))].join('\n').replaceAll('|', '\t'); X.names = {}; X.step = 2; impDraw() }
     else if ('back' in s) { X.step = 1; impDraw(); $('#imp-text').focus() }
     else if ('read' in s) { X.text = $('#imp-text').value; if (X.text.trim()) { X.step = 2; impDraw() } }
     else if ('impSave' in s) impSave() }
@@ -726,9 +762,9 @@ function impDraw() {
   const foot = (b) => `<div class="row pe"><button class="btn">Cancel</button>${b}</div>`
   if (X.step === 1) {
     $('#imp').innerHTML = `<form method="dialog"><div><h1 id="imp-title">Paste from Excel</h1><p class="soft">Select the rows in your spreadsheet, copy them, and paste them below. You see every change before it is saved.</p></div>
-      <div class="scroll"><table class="xl" aria-label="Expected columns"><tr><th>Date</th>${[1, 2, 3, 4, 5].map((k) => `<th>PIC${k}</th>`).join('')}</tr><tr><td>7 Dec 2026 - 9 Dec 2026</td><td>BBR</td><td>LMT</td><td>LWB</td><td>OHD</td><td>AAN</td></tr></table></div>
+      <div class="scroll"><table class="xl" aria-label="Expected columns"><tr><th>Date start</th><th>Date end</th>${[1, 2, 3, 4, 5].map((k) => `<th>PIC ${k}</th>`).join('')}</tr><tr><td>7 Dec 2026</td><td>9 Dec 2026</td><td>BBR</td><td>LMT</td><td>LWB</td><td>OHD</td><td>AAN</td></tr></table></div>
       <label>Cells from Excel<textarea id="imp-text" rows="8" placeholder="Paste here (Ctrl+V)" spellcheck="false" autofocus>${esc(X.text)}</textarea></label>
-      <ul class="hint s soft"><li>The header row is optional. Start and end may also be two columns.</li><li>Use initials, full names, usernames or email addresses.</li><li>7/12/2026 is read as 7 December.</li></ul>
+      <ul class="hint s soft"><li>The header row is optional.</li><li>Use initials, full names, usernames or email addresses.</li><li>Dates can look like 7 Dec 2026, 7-Dec-26 or 7/12/2026, which is read as 7 December.</li></ul>
       <p class="ex s"><b>Mockup only:</b> try an example ${Object.entries(EXAMPLES).map(([k, [l]]) => `<button type="button" class="btn xs" data-ex="${k}">${l}</button>`).join('')}</p>
       ${foot('<button type="button" class="btn main" data-read>Check the rows</button>')}</form>`
     return
@@ -913,7 +949,7 @@ function draw() {
   const el = document.activeElement, key = el?.dataset && ['duty', 'open', 'give', 'pick', 'round', 'cv', 'nav', 'tab'].find((k) => el.dataset[k]), val = key && el.dataset[key]
   const x = $('.grid')?.scrollLeft, y = $('.tg')?.scrollTop, had = !!$('.tg')
   $('#root').innerHTML = `<header class="mock"><nav aria-label="Mockup"><span>Mockup</span><button data-page="oncall" ${page === 'oncall' ? 'aria-current="page"' : ''}>On-Call page</button><button data-page="cal" ${page === 'cal' ? 'aria-current="page"' : ''}>On-call in the calendars</button></nav><label class="push">View as <select class="sel" id="view"><option value="omar" ${view === 'omar' ? 'selected' : ''}>Omar (admin)</option><option value="arif" ${view === 'arif' ? 'selected' : ''}>Arif (member)</option></select></label></header>
-    <div class="why"><p>${page === 'cal' ? HOW_WHY[how] : page === 'users' ? 'The existing Users page with one new column. Three capital letters, different for everyone. Type in a box to change one.' : WHY[tab] + (source === 'excel' ? ' The schedule comes from Excel. To also try planning and swapping in the app, open Settings as an admin.' : '')}</p>${page === 'cal' ? `<span class="row push">Show on-call as <span class="seg">${Object.entries(HOW).map(([k, l]) => `<button ${pressed(k === how)} data-how="${k}">${l}</button>`).join('')}</span></span>` : ''}</div>${page === 'cal' ? calendar() : page === 'users' ? usersPage() : oncall()}`
+    <div class="why"><p>${page === 'cal' ? HOW_WHY[how] : page === 'settings' ? 'Everything about on-call that rarely changes, on one page for admins. Nothing applies until you save.' : page === 'users' ? 'The existing Users page with one new column. Three capital letters, different for everyone. Type in a box to change one.' : WHY[tab] + (source === 'excel' ? ' The schedule comes from Excel. To also try planning and swapping in the app, open Settings as an admin.' : '')}</p>${page === 'cal' ? `<span class="row push">Show on-call as <span class="seg">${Object.entries(HOW).map(([k, l]) => `<button ${pressed(k === how)} data-how="${k}">${l}</button>`).join('')}</span></span>` : ''}</div>${page === 'cal' ? calendar() : page === 'users' ? usersPage() : page === 'settings' ? settings() : oncall()}`
   if (x && $('.grid')) $('.grid').scrollLeft = x
   if ($('.tg')) $('.tg').scrollTop = had ? y : 7 * 48 - 12
   if (val) $$(`[data-${key}]`).find((b) => b.dataset[key] === val)?.focus({ preventScroll: true })
@@ -933,6 +969,7 @@ document.addEventListener('click', (e) => {
   const slot = e.target.closest('[data-slot]'); if (slot && e.target === slot) return newTask(slot.dataset.slot, Math.floor((e.clientY - slot.getBoundingClientRect().top) / 48))
   const b = e.target.closest('button'); if (!b || b.closest('dialog')) return
   const s = b.dataset
+  if (page === 'settings' && settingsClick(b)) return
   if (s.page) { go(s.page); if (s.page === 'cal') ws = null }
   else if (s.nav) { if (s.nav === 'oncall') { if (page !== 'oncall') go('oncall') } else if (s.nav === 'users') go('users'); else { go('cal'); ws = s.nav.startsWith('ws-') ? s.nav.slice(3) : null } }
   else if (s.tab) { tab = s.tab; sel = null }
@@ -967,12 +1004,13 @@ document.addEventListener('click', (e) => {
   else if ('inert' in s) return toast('This page stays as it is today.')
   else if ('plan' in s) return openPlan()
   else if ('import' in s) return openImport()
-  else if ('settings' in s) return openSettings()
+  else if ('settings' in s) openSettings()
   else return
   draw()
 })
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'view') { view = e.target.value; discard(); sel = null; side = null; person = ''; if (page === 'users' && !admin()) page = 'oncall'; if (ws && !admin() && !MAY_SEE[view].includes(ws)) ws = null; draw() }
+  if (e.target.id === 'view') { view = e.target.value; discard(); sel = null; side = null; person = ''; if (['users', 'settings'].includes(page) && !admin()) page = 'oncall'; if (ws && !admin() && !MAY_SEE[view].includes(ws)) ws = null; draw() }
+  if (page === 'settings' && e.target.closest('#set')) return settingsChange(e.target)
   if (e.target.dataset.ini) { const p = e.target.dataset.ini, v = e.target.value.trim().toUpperCase(), bad = v && badInitials(p, v); if (bad) toast(bad); else { if (v) INITIAL[p] = v; else delete INITIAL[p]; toast(v ? `${NAMES[p]} is now ${v}.` : `${NAMES[p]} has no initials now.`) } draw() }
   if (e.target.id === 'person') { person = e.target.value; side = null; sel = null; draw() }
 })
