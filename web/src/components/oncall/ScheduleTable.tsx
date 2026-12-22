@@ -34,7 +34,8 @@ export function ScheduleTable({ schedule, clashes, ready, person, focus, onPerso
 
   const has = (t: TurnRow, id: string) => PICS.some((p) => t.pics[p].some((d) => d.user_id === id))
   const matches = (t: TurnRow) => !person || has(t, person)
-  const past = rounds.flatMap((r) => r.turns).filter((t) => t.end < today && matches(t)).length
+  // Days, not turns: a turn can be several rows.
+  const past = rounds.flatMap((r) => r.turns).filter((t) => t.end < today && matches(t)).reduce((n, t) => n + t.days.length, 0)
   const gapShown = (t: TurnRow) => !person && !!t.gap && (older || t.gap.to >= today)
   const current = rounds.find((r) => r.end >= today)
   const shown = rounds
@@ -49,7 +50,7 @@ export function ScheduleTable({ schedule, clashes, ready, person, focus, onPerso
         <PersonFilter schedule={schedule} value={person} onChange={onPerson} />
         {past > 0 && (
           <Button variant="ghost" onClick={() => setOlder(!older)}>
-            {older ? 'Hide' : 'Show'} {count(past, 'past turn')}
+            {older ? 'Hide' : 'Show'} {count(past, 'past day')}
           </Button>
         )}
       </div>
@@ -134,7 +135,8 @@ function PersonFilter({ schedule, value, onChange }: { schedule: OnCallSchedule;
 }
 
 function RoundHead({ round, open, onToggle, today, teams, clashes }: { round: Round; open: boolean; onToggle?: () => void; today: string; teams: OnCallSchedule['teams']; clashes: number }) {
-  const here = round.turns.findIndex((t) => t.days.includes(today))
+  const days = [...new Set(round.turns.flatMap((t) => t.days))].sort()
+  const here = days.indexOf(today)
   const missing = open ? 0 : round.turns.slice(1).reduce((n, t) => n + (t.gap && t.gap.to >= today ? t.gap.days : 0), 0)
   const year = round.end.slice(0, 4) === today.slice(0, 4) ? '' : `, ${round.end.slice(0, 4)}`
   const dates = formatSpan(round.start, round.end) + year
@@ -151,7 +153,7 @@ function RoundHead({ round, open, onToggle, today, teams, clashes }: { round: Ro
           <span className="pl-5 font-semibold text-slate-900">{dates}</span>
         )}
         <span className="block pl-5 text-xs text-slate-500">
-          {here >= 0 ? `Turn ${here + 1} of ${round.turns.length}` : count(round.turns.length, 'turn')}
+          {here >= 0 ? `Day ${here + 1} of ${days.length}` : count(days.length, 'day')}
           {clashes > 0 && <span className="text-amber-800">, {count(clashes, 'clash')}</span>}
           {missing > 0 && <span className="font-medium text-amber-800">, {count(missing, 'day')} missing</span>}
         </span>
