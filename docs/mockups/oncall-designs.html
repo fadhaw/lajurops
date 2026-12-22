@@ -91,6 +91,14 @@ dialog { width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 12px; 
 #plan .pl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } #plan .pl h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--c); } #plan .pl li { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid #f1f5f9; } #plan .pl label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; font-weight: 400; color: var(--ink); } #plan .pl input { width: 15px; height: 15px; flex: none; margin: 0; accent-color: var(--blue); } #plan .pl li.out label { color: var(--soft); text-decoration: line-through; } #plan .pl li button { padding: 4px; border-radius: 4px; color: #64748b; line-height: 0; } #plan .pl li button:hover { background: #f1f5f9; color: var(--ink); } #plan .pl li button:disabled { opacity: .25; cursor: default; } #plan .pl li svg { width: 14px; height: 14px; }
 #plan .pr { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px 28px; padding: 12px 14px; border-radius: 8px; background: #f1f5f9; } #plan .rounds li { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 10px; padding-top: 5px; } .dotc { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 3px; background: var(--c); } #plan .facts { display: grid; gap: 5px; align-content: start; } #plan .btn.xs { justify-self: start; }
 #plan .all { max-height: 250px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; } #plan .all li { display: grid; grid-template-columns: 118px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 5px 12px; border-top: 1px solid #f1f5f9; } #plan .all li:first-child { border: 0; } #plan .pe { position: sticky; bottom: -18px; justify-content: flex-end; margin: 0 -20px -18px; padding: 12px 20px; background: #fff; border-top: 1px solid var(--line); }
+#set form { display: grid; gap: 14px; } #set label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; font-size: 14px; font-weight: 400; } #set label:has(:checked) { border-color: var(--blue); background: #eff6ff; } #set input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: var(--blue); }
+.tell.tell { display: flex; align-items: center; gap: 8px; order: -1; margin-right: auto; font-size: 13px; font-weight: 400; } .tell.tell input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--blue); }
+#set .rest input { display: inline-block; width: 58px; padding: 3px 6px; margin: 0 2px; } .ini { width: 56px; padding: 3px 7px; border: 1px solid var(--edge); border-radius: 6px; font-weight: 600; text-transform: uppercase; } .ini::placeholder { font-weight: 400; }
+/* Paste from Excel */
+#imp { width: min(1120px, calc(100vw - 24px)); max-height: calc(100vh - 24px); } #imp form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } #imp textarea { width: 100%; border: 1px solid var(--edge); border-radius: 6px; padding: 8px 10px; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre; resize: vertical; } #imp .hint { display: grid; gap: 2px; list-style: disc; padding-left: 18px; } #imp .ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 6px; background: #e2e8f0; }
+#imp .scroll { overflow: auto; border: 1px solid var(--line); border-radius: 8px; } #imp .pv { max-height: 46vh; } .xl { width: 100%; border-collapse: collapse; font-size: 13px; } .xl th { padding: 5px 10px; text-align: left; font-weight: 600; font-size: 12px; background: #f1f5f9; } .xl thead th { position: sticky; top: 0; z-index: 1; } .xl td { padding: 6px 10px; border-top: 1px solid var(--line); border-left: 1px solid #f1f5f9; vertical-align: top; white-space: nowrap; } .xl td .warn { white-space: normal; } .xl tr.dim td { color: var(--soft); } .xl td.ch { background: #eff6ff; } .xl tr.bad td, .xl td.un { background: var(--warn-bg); } .xl td.un { font-weight: 600; color: var(--warn); }
+#imp .st.nw, #imp .st.cg { font-weight: 600; color: #1d4ed8; } #imp .st.e { font-weight: 600; color: var(--warn); } #imp .who-is { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: center; margin-top: 6px; font-size: 13px; color: inherit; } #imp .sum { display: grid; gap: 3px; } #imp .pe { position: sticky; bottom: -18px; z-index: 2; justify-content: flex-end; flex-wrap: wrap; margin: 0 -20px -18px; padding: 12px 20px; background: #fff; border-top: 1px solid var(--line); }
+@media (max-width: 860px) { #imp .who-is { grid-template-columns: minmax(0, 1fr); } }
 .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: #0f172a; color: #fff; z-index: 70; box-shadow: 0 6px 20px #0f172a40; }
 
 @media (max-width: 1180px) { .two { grid-template-columns: minmax(0, 1fr); } .pane { position: static; } .cal { flex-direction: column; } .cal > .gp { width: auto; } }
@@ -116,6 +124,8 @@ const NAMES = {
   leo: 'Leo Martins', nina: 'Nina Kowalski', priya: 'Priya Nair', arif: 'Arif Nugroho', ayu: 'Ayu Permata', daniel: 'Daniel Park', kenji: 'Kenji Mori', fatima: 'Fatima Zahra', jonas: 'Jonas Berg', chloe: 'Chloe Dubois', putri: 'Putri Maharani',
   lukas: 'Lukas Weber', dewi: 'Dewi Lestari', amir: 'Amir Rahman', elena: 'Elena Petrova', bayu: 'Bayu Nugraha', samuel: 'Samuel Osei', intan: 'Intan Puspita', marta: 'Marta Ricci', sofia: 'Sofia Almeida', victor: 'Victor Chan',
 }
+/** Three capital letters per person, invented like the names. Daniel has none yet: the import can add them. */
+const INITIAL = { alice: 'AAN', omar: 'OHD', maya: 'MYC', rina: 'RHT', bob: 'BBR', dimas: 'DPR', hana: 'HSZ', yusuf: 'YSD', sari: 'SWJ', ingrid: 'IOL', rafael: 'RCO', mei: 'MLN', tomas: 'TNV', fajar: 'FHD', leo: 'LMT', nina: 'NKW', priya: 'PNR', arif: 'ANG', ayu: 'AYP', kenji: 'KMR', fatima: 'FZH', jonas: 'JBG', chloe: 'CDB', putri: 'PMH', lukas: 'LWB', dewi: 'DLS', amir: 'ARH', elena: 'EPT', bayu: 'BNG', samuel: 'SOS', intan: 'IPS', marta: 'MRC', sofia: 'SAL', victor: 'VCH' }
 const TEAMS = { OPS: 'Platform Operations', APP: 'Product Engineering', DATA: 'Data & Reporting' }
 const POOLS = { OPS: ['bob', 'dimas', 'hana', 'yusuf', 'sari', 'ingrid', 'rafael', 'mei', 'tomas', 'fajar'], APP: ['leo', 'nina', 'priya', 'arif', 'ayu', 'daniel', 'kenji', 'fatima', 'jonas', 'chloe', 'putri'], DATA: ['lukas', 'dewi', 'amir', 'elena', 'bayu', 'samuel', 'intan', 'marta', 'sofia', 'victor'] }
 const PIC4 = ['omar', 'maya', 'rina'], PIC5 = 'alice', ADMINS = [PIC5, ...PIC4]
@@ -370,8 +380,8 @@ function clashList(who = whoNow) {
 function options(turn, pic) {
   const left = turnDays(turn, pic).filter((d) => d.day >= TODAY); if (!left.length) return { mine: [], list: [] }
   const count = (p) => left.filter((d) => whoNow(d) === p).length, holder = left.map(whoNow).sort((a, b) => count(b) - count(a))[0], mine = left.filter((d) => whoNow(d) === holder)
-  // Would this put the person on call right before or after another turn?
-  const tight = (p, list, gives) => days.some((d) => d.pic < 5 && whoNow(d) === p && !gives.includes(d) && list.some((x) => Math.abs(diff(x.day, d.day)) <= 1))
+  // Would this put the person on call too close to another turn?
+  const tight = (p, list, gives) => days.some((d) => d.pic < 5 && whoNow(d) === p && !gives.includes(d) && list.some((x) => Math.abs(diff(x.day, d.day)) <= (d.pic < 4 ? REST : 1)))
   const list = mates(left[0]).filter((p) => p !== holder && count(p) < left.length).map((p) => {
     const bad = [...new Set(mine.flatMap((d) => hits(p, d.day)))]
     const back = pic > 4 ? null : runs(days.filter((d) => d.pic < 5 && START < d.day && addDays(START, d.turn * LENGTH) > TODAY && d.turn !== turn && whoNow(d) === p)).filter((r) => r.length >= mine.length).map((r) => r.slice(0, mine.length))
@@ -395,12 +405,17 @@ const time = (t) => t.from.slice(11) + '–' + t.to.slice(11)
 const MAY_SEE = { arif: ['OPS', 'APP'] } // the workspaces a member can open
 let page = 'oncall', tab = 'schedule', view = 'omar', person = '', sel = null, wide = false, older = false, rounds = new Set([0]), day = TODAY, month = '2026-12-01'
 const admin = () => ADMINS.includes(view)
+let REST = 7 // days free between two turns before the app warns. PIC4 is shared by three people, so it can't apply there.
+let source = 'excel', pasted = null // 'excel': the schedule is made in Excel and only shown here
+const canEdit = () => admin() && source === 'app'
 const canSee = (t) => admin() || MAY_SEE[view].includes(t.ws) || t.who.includes(view)
 const own = (list) => admin() || list.some((d) => whoNow(d) === view) // whose clashes the viewer may see
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)]
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';')
-const first = (p) => NAMES[p].split(' ')[0]
-const you = (p) => p === view ? 'You' : first(p), full = (p) => p === view ? 'You' : NAMES[p]
+const given = (p) => NAMES[p].split(' ')[0]
+const first = (p) => INITIAL[p] ?? given(p) // the short name on the On-Call page: initials, or the first name without them
+const code = (p) => `<span title="${NAMES[p]}">${first(p)}</span>`, both = (p) => !INITIAL[p] ? NAMES[p] : `<span class="b">${first(p)}</span> <span class="soft" style="font-weight:400">${NAMES[p]}</span>`
+const you = (p) => p === view ? 'You' : first(p)
 const n = (x, w) => x + ' ' + w + (x === 1 ? '' : /sh$/.test(w) ? 'es' : 's')
 const signed = (x) => (x > 0 ? '+' : '−') + n(Math.abs(x), 'day')
 const dates = (r) => span(r[0].day, r.at(-1).day)
@@ -416,7 +431,7 @@ const SWAP = icon('<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>', 'tiny
 const chip = (d, size = '') => `<span class="chip ${size} ${css(d)}" title="PIC${d.pic}">${d.pic}</span>`
 const pressed = (on) => `aria-pressed="${!!on}"`
 /** Everyone, me, or one of 35 people by team. The app's own assignee filter also has a search box. */
-const personSelect = (everyone, keys = Object.keys(TEAMS)) => `<select class="sel" id="person" aria-label="Person"><option value="">${everyone}</option><option value="${view}" ${person === view ? 'selected' : ''}>Only me</option>${[...keys.map((k) => [TEAMS[k], POOLS[k]]), ['PIC4', PIC4]].map(([l, list]) => `<optgroup label="${esc(l)}">${list.filter((p) => p !== view).map((p) => `<option value="${p}" ${person === p ? 'selected' : ''}>${NAMES[p]}</option>`).join('')}</optgroup>`).join('')}</select>`
+const personSelect = (everyone, keys = Object.keys(TEAMS)) => `<select class="sel" id="person" aria-label="Person"><option value="">${everyone}</option><option value="${view}" ${person === view ? 'selected' : ''}>Only me</option>${[...keys.map((k) => [TEAMS[k], POOLS[k]]), ['PIC4', PIC4]].map(([l, list]) => `<optgroup label="${esc(l)}">${list.filter((p) => p !== view).map((p) => `<option value="${p}" ${person === p ? 'selected' : ''}>${INITIAL[p] ? INITIAL[p] + '  ' : ''}${NAMES[p]}</option>`).join('')}</optgroup>`).join('')}</select>`
 
 function nextTurns(p) {
   const r = runs(days.filter((d) => whoNow(d) === p && d.pic < 5 && d.day >= TODAY))
@@ -439,8 +454,8 @@ function swapGrid(turn, pic) {
       const text = h.length ? `${TRI}<span class="cut full">${esc(h[0].title)}</span><span class="brief">${h[0].from.slice(0, 10) < d.day ? '00:00' : h[0].from.slice(11)}</span>` : hours ? `<span>${hours} h<span class="full"> booked</span></span>` : 'Free'
       return `<button class="c ${h.length ? 'hit' : ''}" data-give="${d.day},${pic},${p}" title="${hint}" aria-label="Give ${show(d.day, WDD)} to ${first(p)}. ${h.length ? 'Has ' + esc(h[0].title) : hours ? hours + ' hours booked' : 'Free'}">${text}</button>`
     }
-    const b = o?.back, why = !o ? '' : o.ok ? '' : b?.bad.length ? `${first(holder)} has ${esc(b.bad[0].title)} then` : b?.tight ? 'Two turns in a row' : ''
-    return `<div class="nm cut"><span class="b">${you(p)}</span></div>${set.map(box).join('')}<div class="sw">${b ? `<button class="btn xs ${o.ok ? 'good' : ''}" data-swap="${turn},${pic},${p}" title="${first(p)} takes ${dates(mine)}, ${first(holder)} takes ${dates(b.r)}">${SWAP}Swap for ${dates(b.r)}</button>${why ? `<span class="s warn block">${why}</span>` : ''}` : ''}</div>`
+    const b = o?.back, why = !o ? '' : o.ok ? '' : b?.bad.length ? `${first(holder)} has ${esc(b.bad[0].title)} then` : b?.tight ? 'Too close to another turn' : ''
+    return `<div class="nm cut">${both(p)}</div>${set.map(box).join('')}<div class="sw">${b ? `<button class="btn xs ${o.ok ? 'good' : ''}" data-swap="${turn},${pic},${p}" title="${first(p)} takes ${dates(mine)}, ${first(holder)} takes ${dates(b.r)}">${SWAP}Swap for ${dates(b.r)}</button>${why ? `<span class="s warn block">${why}</span>` : ''}` : ''}</div>`
   }
   return `<div class="swap ${color(set[0])}" style="--n:${set.length}" role="group" aria-label="Change PIC${pic}, ${dates(set)}"><span></span>${set.map((d) => `<span class="h">${show(d.day, WDD)}</span>`).join('')}<span class="h">${pic < 5 ? 'Whole turn' : ''}</span>${holders.map((p) => row(p, null)).join('')}${shown.map((o) => row(o.p, o)).join('')}</div>
     <div class="row wrap" style="margin-top:10px">${rest.length > 4 ? `<button class="btn xs" data-wide>${wide ? 'Show fewer' : `Show ${rest.length - 4} more`}</button>` : ''}<span class="s soft">Best swaps are first. To hand over a single day, click a box. Nothing changes until you save.</span></div>`
@@ -448,6 +463,7 @@ function swapGrid(turn, pic) {
 /** The three best swaps as buttons, for Clashes and Month. */
 function quickSwaps(turn, pic) {
   const { holder, list } = options(turn, pic), best = list.filter((x) => x.ok).slice(0, 3)
+  if (admin() && source === 'excel') return `<span class="s soft">${best.length ? `Free to swap: ${best.map((o) => `${first(o.p)} (${dates(o.back.r)})`).join(', ')}.` : 'No teammate can swap the whole turn.'}</span>`
   if (!admin()) return best.length ? `<span class="s soft">Teammates who could swap: ${best.map((o) => `${first(o.p)} (${dates(o.back.r)})`).join(', ')}. Agree with one, then ask an admin.</span>` : '<span class="s soft">No teammate is free to swap. Ask an admin.</span>'
   // No whole turn fits: offer only the days with the important work.
   if (!best.length) {
@@ -469,7 +485,7 @@ function shell(active, header, body) {
   const item = (k, ic, l, extra = '') => `<button ${k ? `data-nav="${k}"` : 'data-inert'} ${k && k === active ? 'aria-current="page"' : ''}>${ic}<span class="cut" style="flex:1">${l}</span>${extra}</button>`
   const key = (k) => `<span style="font-size:10px;color:#94a3b8">${k}</span>`
   return `<div class="app"><aside class="side"><div class="row" style="padding:16px;font-size:18px;font-weight:600;color:#fff">${mark}<span>Lajur<span style="color:#7dd3fc">Ops</span></span></div><button class="find" data-inert>${I.search}Search</button>
-    <nav aria-label="App menu">${item('oncall', I.phone, 'On-Call', '<span class="new">new</span>')}${item('cal', I.cal, 'Calendar')}${item('', I.chart, 'Hourly Workload')}${item('', I.target, 'Weekly Commitment')}${admin() ? item('', I.users, 'Users') : ''}
+    <nav aria-label="App menu">${item('oncall', I.phone, 'On-Call', '<span class="new">new</span>')}${item('cal', I.cal, 'Calendar')}${item('', I.chart, 'Hourly Workload')}${item('', I.target, 'Weekly Commitment')}${admin() ? item('users', I.users, 'Users') : ''}
     <div class="cap">Workspaces</div>${Object.entries(TEAMS).filter(([k]) => admin() || MAY_SEE[view].includes(k)).map(([k, l]) => item('ws-' + k, I.folder, esc(l), key(k))).join('')}${item('', I.folder, 'Innovation Lab', key('LAB'))}</nav>
     <div class="me"><span class="chip" style="width:32px;height:32px;border-radius:50%;background:#0369a1;color:#fff;font-weight:600">${NAMES[view].split(' ').map((x) => x[0]).join('')}</span><div class="cut"><div class="cut" style="color:#fff">${NAMES[view]}</div><div class="s cut" style="color:#94a3b8">${view}@example.com</div></div></div></aside>
     <main style="min-width:0"><div class="ph">${header}</div><div class="body">${body}</div></main></div>`
@@ -479,8 +495,8 @@ function shell(active, header, body) {
 const TABS = { schedule: 'Schedule', month: 'Month', clashes: 'Clashes', people: 'People' }
 function oncall() {
   const count = clashList().length
-  return shell('oncall', `<div><h1>On-Call</h1><p class="s soft">${nextTurns(view)}</p></div><div class="push row wrap"><nav class="tabs" aria-label="On-Call views">${Object.entries(TABS).map(([k, l]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${k === 'clashes' && count ? `<span class="badge">${count}</span>` : ''}</button>`).join('')}</nav>${admin() ? '<button class="btn main" data-plan>Plan rotation</button>' : ''}</div>`,
-    { schedule, month: wall, clashes, people }[tab]() + (admin() ? saveBar() : ''))
+  return shell('oncall', `<div><h1>On-Call</h1><p class="s soft">${nextTurns(view)}${source === 'excel' ? `. ${pasted ?? 'From Excel, last pasted Dec 7 by Maya'}` : ''}</p></div><div class="push row wrap"><nav class="tabs" aria-label="On-Call views">${Object.entries(TABS).map(([k, l]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${k === 'clashes' && count ? `<span class="badge">${count}</span>` : ''}</button>`).join('')}</nav>${admin() ? `<button class="btn" data-settings>Settings</button><button class="btn ${source === 'excel' ? 'main' : ''}" data-import>Paste from Excel</button>${source === 'app' ? '<button class="btn main" data-plan>Plan rotation</button>' : ''}` : ''}</div>`,
+    { schedule, month: wall, clashes, people }[tab]() + (canEdit() ? saveBar() : ''))
 }
 const from = (i) => addDays(START, i * LENGTH), to = (i) => addDays(from(i), LENGTH - 1)
 /** A round lasts until each member of the first team has been PIC1 once. */
@@ -493,10 +509,10 @@ function schedule() {
   const cells = (i) => [1, 2, 3, 4, 5].map((p) => turnDays(i, p)), has = (c, p) => c.some((d) => whoNow(d) === p), list = clashList()
   const names = (c) => { const r = runs(c)
     return r.map((x) => { const p = whoNow(x[0]), old = x[0].planned !== x[0].who && !changed(x[0]) ? x[0].planned : null
-      return `<span class="block cut ${p === view ? 'you' : c[0].pic === 5 ? 'soft' : ''}"><span class="${x.some(changed) ? 'changed' : ''}">${r.length > 1 ? you(p) : full(p)}</span>${r.length > 1 ? ` <span class="s soft" style="font-weight:400">${show(x[0].day, WD)}${x.length > 1 ? '–' + show(x.at(-1).day, WD) : ''}</span>` : ''}${old ? `<span class="soft" title="Planned: ${NAMES[old]}"> ${SWAP}</span>` : ''}</span>` }).join('')
+      return `<span class="block cut ${p === view ? 'you' : c[0].pic === 5 ? 'soft' : ''}"><span class="${x.some(changed) ? 'changed' : ''}">${code(p)}</span>${r.length > 1 ? ` <span class="s soft" style="font-weight:400">${show(x[0].day, WD)}${x.length > 1 ? '–' + show(x.at(-1).day, WD) : ''}</span>` : ''}${old ? `<span class="soft" title="Planned: ${NAMES[old]}"> ${SWAP}</span>` : ''}</span>` }).join('')
       + (own(c) ? clashesOf(c) : []).map((t) => `<span class="x" title="${esc(t.title)}, ${show(t.from, WDD)}, ${time(t)}">${TRI}<span class="cut">${esc(t.title)}</span><span style="white-space:nowrap">${show(t.from, WD)} ${t.from.slice(11)}</span></span>`).join('') }
   const row = (i) => { const c = cells(i), now = from(i) <= TODAY && TODAY <= to(i), open = sel?.turn === i
-    return `<tr class="t ${now ? 'now' : to(i) < TODAY ? 'past' : ''}" data-turn="${i}"><th scope="row"><span class="b">${span(from(i), to(i))}</span> <span class="s soft">${now ? '<b style="color:#1d4ed8">now</b>' : `${show(from(i), WD)}–${show(to(i), WD)}`}</span></th>${c.map((x) => { const can = admin() && to(i) >= TODAY, tag = can ? 'button' : 'div'
+    return `<tr class="t ${now ? 'now' : to(i) < TODAY ? 'past' : ''}" data-turn="${i}"><th scope="row"><span class="b">${span(from(i), to(i))}</span> <span class="s soft">${now ? '<b style="color:#1d4ed8">now</b>' : `${show(from(i), WD)}–${show(to(i), WD)}`}</span></th>${c.map((x) => { const can = canEdit() && to(i) >= TODAY, tag = can ? 'button' : 'div'
       return `<td class="${has(x, view) && x[0].pic < 5 || person && has(x, person) ? 'mine' : ''}"><${tag} class="who" data-pic="PIC${x[0].pic}" ${can ? `data-open="${i},${x[0].pic}" aria-expanded="${!!open && sel.pic === x[0].pic}"` : ''}>${names(x)}</${tag}></td>` }).join('')}</tr>${open ? `<tr class="open"><td colspan="6">${swapGrid(i, sel.pic)}</td></tr>` : ''}` }
   const block = (r, k) => {
     const rows = person ? r.all.filter((i) => cells(i).some((c) => has(c, person)) && (older || to(i) >= TODAY)) : r.all.filter((i) => older || to(i) >= TODAY), open = person ? rows.length > 0 : rounds.has(k), here = r.all.findIndex((i) => from(i) <= TODAY && TODAY <= to(i)), bad = list.filter((x) => r.all.includes(x.turn)).length
@@ -511,10 +527,10 @@ function schedule() {
 function wall() {
   const start = monday(month), weeks = range(start, 42).filter((w, i) => i % 7 === 0 && w.slice(0, 7) <= month.slice(0, 7)), line = days.filter((d) => d.day === day), out = (d) => d.slice(0, 7) !== month.slice(0, 7), focus = person || view
   const ribbon = (w, p) => (r) => { const a = diff(w, r[0].day), b = diff(w, r.at(-1).day), who = whoNow(r[0]), more = (d, k) => { const o = cell(addDays(d.day, k), p); return o && whoNow(o) === who && changed(o) === changed(d) }
-    return `<div class="rib ${css(r[0])} ${a === 0 && more(r[0], -1) ? 'l' : ''} ${b === 6 && more(r.at(-1), 1) ? 'r' : ''} ${who === focus ? 'me' : person ? 'dim' : ''} ${changed(r[0]) ? 'draft' : ''}" style="grid-row:${p + 1};grid-column:${a + 1}/${b + 2}"><b>${p}</b><span class="cut">${you(who)}</span>${own(r) && clashesOf(r).length ? TRI : ''}</div>` }
+    return `<div class="rib ${css(r[0])} ${a === 0 && more(r[0], -1) ? 'l' : ''} ${b === 6 && more(r.at(-1), 1) ? 'r' : ''} ${who === focus ? 'me' : person ? 'dim' : ''} ${changed(r[0]) ? 'draft' : ''}" style="grid-row:${p + 1};grid-column:${a + 1}/${b + 2}"><b>${p}</b><span class="cut">${code(who)}</span>${own(r) && clashesOf(r).length ? TRI : ''}</div>` }
   const week = (w) => `<div class="ow">${range(w, 7).map((d, i) => `<button class="day ${out(d) ? 'out' : ''}" style="grid-column:${i + 1}" data-pick="${d}" ${pressed(d === day)} aria-label="${show(d, LONG)}"></button><span class="num ${d === TODAY ? 'today' : out(d) ? 'out' : ''}" style="grid-column:${i + 1}">${Number(d.slice(8)) === 1 ? show(d, MD) : Number(d.slice(8))}</span>`).join('')}${[1, 2, 3, 4].flatMap((p) => runs(days.filter((d) => d.pic === p && d.day >= w && d.day < addDays(w, 7)), (d) => whoNow(d) + changed(d)).map(ribbon(w, p))).join('')}</div>`
   const one = (d) => { const c = own([d]) ? clash(d) : [], open = sel?.turn === d.turn && sel.pic === d.pic
-    return `<li><div class="row">${chip(d)}<div class="cut"><div class="b cut">${full(whoNow(d))}</div>${d.pic < 4 ? `<div class="s soft cut">${esc(TEAMS[d.team])}</div>` : ''}</div>${admin() && day >= TODAY && d.pic < 5 ? `<button class="btn xs push" data-open="${d.turn},${d.pic}" aria-expanded="${open}">${open ? 'Close' : 'Change'}</button>` : ''}</div>${c.map((t) => `<p class="s warn" style="margin:4px 0 0 28px">${esc(t.title)}, ${time(t)}</p>`).join('')}${open ? `<div style="margin:8px 0 2px 28px">${quickSwaps(d.turn, d.pic)}</div>` : ''}</li>` }
+    return `<li><div class="row">${chip(d)}<div class="cut"><div class="cut">${both(whoNow(d))}</div>${d.pic < 4 ? `<div class="s soft cut">${esc(TEAMS[d.team])}</div>` : ''}</div>${canEdit() && day >= TODAY && d.pic < 5 ? `<button class="btn xs push" data-open="${d.turn},${d.pic}" aria-expanded="${open}">${open ? 'Close' : 'Change'}</button>` : ''}</div>${c.map((t) => `<p class="s warn" style="margin:4px 0 0 28px">${esc(t.title)}, ${time(t)}</p>`).join('')}${open ? `<div style="margin:8px 0 2px 28px">${quickSwaps(d.turn, d.pic)}</div>` : ''}</li>` }
   return `<div class="two"><section class="card" style="overflow:hidden"><div class="row wrap" style="padding:8px 12px;border-bottom:1px solid var(--line)"><button class="btn ghost" data-month="-1" aria-label="Previous month" ${month <= '2026-12-01' ? 'disabled' : ''}>${I.left}</button><button class="btn ghost" data-month="1" aria-label="Next month" ${month >= '2027-03-01' ? 'disabled' : ''}>${I.right}</button><h2 style="font-size:18px;margin:0 auto">${show(month, MY)}</h2><span class="bar row">${personSelect('Everyone')}<button class="btn" data-print>Print</button></span></div>
     <div class="mhead">${range(start, 7).map((d) => `<div>${show(d, WD)}</div>`).join('')}</div>${weeks.map(week).join('')}</section>
     <aside class="card pane"><h2 style="padding:11px 12px">${show(day, LONG)}</h2>${line.length ? `<ol class="ol">${line.map(one).join('')}</ol>` : '<p class="soft" style="padding:0 12px 14px">Not planned yet</p>'}</aside></div>
@@ -527,9 +543,9 @@ function clashes() {
   const item = (x) => {
     const done = !now.some((y) => y.key === x.key), set = turnDays(x.turn, x.pic), gave = drafts.filter((d) => d.from === x.p && d.pic === x.pic && set.some((s) => s.day === d.day)), took = drafts.filter((d) => d.to === x.p).sort((a, b) => a.day < b.day ? -1 : 1)
     return `<li class="${done ? 'done' : ''}"><div><span class="b">${dates(set)}</span><span class="row s soft" style="gap:6px;margin-top:3px">${chip(x.d, 'xs')}${x.pic < 4 ? esc(TEAMS[x.d.team]) : 'PIC4'}</span></div>
-      <div style="min-width:0"><span class="b">${full(x.p)}</span>${x.tasks.map((t) => `<button class="task ${done ? 'soft' : 'warn'}" data-task="${t.k}">${done ? '' : TRI}<span class="cut">${esc(t.title)}</span><span style="white-space:nowrap">${show(t.from, WDD)}, ${time(t)}</span></button>`).join('')}</div>
+      <div style="min-width:0">${both(x.p)}${x.tasks.map((t) => `<button class="task ${done ? 'soft' : 'warn'}" data-task="${t.k}">${done ? '' : TRI}<span class="cut">${esc(t.title)}</span><span style="white-space:nowrap">${show(t.from, WDD)}, ${time(t)}</span></button>`).join('')}</div>
       <div>${done ? `<span class="ok">✓ ${[...new Set(gave.map((d) => first(d.to)))].join(' and ')} ${new Set(gave.map((d) => d.to)).size > 1 ? 'take' : 'takes'} ${dates(gave)}${took.length ? `, ${first(x.p)} takes ${dates(took)}` : ''}</span>` : quickSwaps(x.turn, x.pic)}</div></li>` }
-  return list.length ? `<p class="soft">${admin() ? 'On-call turns that fall on high or urgent priority hourly work. The swaps below are free of clashes for both people.' : 'Your on-call turns that fall on high or urgent priority hourly work.'}</p><section class="card"><ul class="clashes">${list.map(item).join('')}</ul></section>` : '<p class="card soft" style="padding:28px;text-align:center">No turn falls on important work.</p>'
+  return list.length ? `<p class="soft">${admin() ? 'On-call turns that fall on high or urgent priority hourly work. ' + (source === 'excel' ? 'To solve one, change it in Excel and paste it again.' : 'The swaps below are free of clashes for both people.') + '' : 'Your on-call turns that fall on high or urgent priority hourly work.'}</p><section class="card"><ul class="clashes">${list.map(item).join('')}</ul></section>` : '<p class="card soft" style="padding:28px;text-align:center">No turn falls on important work.</p>'
 }
 
 // --- People: one team at a time, with turns and hourly tasks on one time axis ---
@@ -540,11 +556,11 @@ function people() {
   const lane = (p) => {
     const mine = inView.filter((d) => whoNow(d) === p), total = days.filter((d) => d.pic < 5 && whoNow(d) === p).length, delta = total - days.filter((d) => d.pic < 5 && d.who === p).length
     const jobs = of(p).filter((t) => t.type === 'hourly' && at(pFrom, t.to) > 0 && at(pFrom, t.from) < SHOWN && (allJobs || important(t)) && (admin() || p === view))
-    const bar = (d, i, r) => { const can = admin() && d.day >= TODAY, tag = can ? 'button' : 'div'; return `<${tag} class="duty ${css(d)} ${i ? '' : 'f'} ${i === r.length - 1 ? 'e' : ''} ${can ? 'can' : ''} ${d.day < TODAY ? 'past' : ''} ${changed(d) ? 'draft' : ''}" ${can ? `data-duty="${d.day},${d.pic}"` : ''} style="left:${pct(diff(pFrom, d.day))};width:${pct(1)}" aria-label="${NAMES[p]}, PIC${d.pic}, ${show(d.day, WDD)}">${i ? '' : d.pic}</${tag}>` }
-    return `<div class="ln person ${team === 'P4' ? 'any' : team}" data-person="${p}"><div class="cut ${p === view ? 'you' : ''}" title="${NAMES[p]}">${full(p)}</div><div class="track">${runs(mine).flatMap((r) => r.map(bar)).join('')}
+    const bar = (d, i, r) => { const can = canEdit() && d.day >= TODAY, tag = can ? 'button' : 'div'; return `<${tag} class="duty ${css(d)} ${i ? '' : 'f'} ${i === r.length - 1 ? 'e' : ''} ${can ? 'can' : ''} ${d.day < TODAY ? 'past' : ''} ${changed(d) ? 'draft' : ''}" ${can ? `data-duty="${d.day},${d.pic}"` : ''} style="left:${pct(diff(pFrom, d.day))};width:${pct(1)}" aria-label="${NAMES[p]}, PIC${d.pic}, ${show(d.day, WDD)}">${i ? '' : d.pic}</${tag}>` }
+    return `<div class="ln person ${team === 'P4' ? 'any' : team}" data-person="${p}"><div class="cut ${p === view ? 'you' : ''}" title="${NAMES[p]}">${both(p)}</div><div class="track">${runs(mine).flatMap((r) => r.map(bar)).join('')}
       ${inView.filter((d) => d.who === p && changed(d)).map((d) => `<span class="gave" style="left:calc(${pct(diff(pFrom, d.day))} + 2px);width:calc(${pct(1)} - 4px)"></span>`).join('')}
-      ${jobs.map((t) => { const hit = mine.some((d) => clash(d).includes(t)), a = Math.max(0, at(pFrom, t.from)); return `<span class="job ${hit ? 'hit' : important(t) ? 'hot' : ''}" title="${esc(t.title)}, ${show(t.from, WDD)}, ${time(t)}" style="left:${pct(a)};width:${pct(Math.min(SHOWN, at(pFrom, t.to)) - a)}"></span>` }).join('')}</div><div class="sum">${n(total, 'day')}${delta ? `<br><b style="color:var(--ink)">${signed(delta).split(' ')[0]}</b>` : ''}</div></div>` }
-  return `<div class="row wrap bar"><span class="seg">${[...Object.entries(TEAMS), ['P4', 'PIC4']].map(([k, l]) => `<button ${pressed(k === team)} data-team="${k}">${esc(l)}</button>`).join('')}</span>${admin() ? `<span class="row push"><span class="soft">Drag a bar to a teammate to</span><span class="seg"><button ${pressed(unit === 'turn')} data-unit="turn">Swap turns</button><button ${pressed(unit === 'day')} data-unit="day">Give one day</button></span></span>` : ''}</div>
+      ${jobs.map((t) => { const hit = mine.some((d) => clash(d).includes(t)), a = Math.max(0, at(pFrom, t.from)); return `<span class="job ${hit ? 'hit' : important(t) ? 'hot' : ''}" title="${esc(t.title)}, ${show(t.from, WDD)}, ${time(t)}" style="left:${pct(a)};width:${pct(Math.min(SHOWN, at(pFrom, t.to)) - a)}"></span>` }).join('')}</div><div class="sum">${n(total, 'day')}<span class="block s" style="white-space:nowrap">${days.filter((d) => d.pic < 5 && whoNow(d) === p && weekend(d.day)).length} weekend</span>${delta ? `<br><b style="color:var(--ink)">${signed(delta).split(' ')[0]}</b>` : ''}</div></div>` }
+  return `<div class="row wrap bar"><span class="seg">${[...Object.entries(TEAMS), ['P4', 'PIC4']].map(([k, l]) => `<button ${pressed(k === team)} data-team="${k}">${esc(l)}</button>`).join('')}</span>${canEdit() ? `<span class="row push"><span class="soft">Drag a bar to a teammate to</span><span class="seg"><button ${pressed(unit === 'turn')} data-unit="turn">Swap turns</button><button ${pressed(unit === 'day')} data-unit="day">Give one day</button></span></span>` : ''}</div>
     <section class="card grid"><div class="row" style="margin-bottom:6px"><button class="btn ghost" data-pfrom="-35" aria-label="Earlier" ${pFrom <= TODAY ? 'disabled' : ''}>${I.left}</button><button class="btn ghost" data-pfrom="35" aria-label="Later" ${addDays(pFrom, SHOWN) > days.at(-1).day ? 'disabled' : ''}>${I.right}</button><h2>${span(pFrom, cols.at(-1))}</h2></div>
       <div class="in"><div class="ln under" style="align-items:stretch"><span></span><div class="rel">${cols.map((d, i) => weekend(d) ? `<div class="we-bg" style="left:${pct(i)};width:${pct(1)}"></div>` : '').join('')}</div><span></span></div>
       <div class="ln"><span></span><div class="track" style="height:36px;border:0">${cols.map((d, i) => `<div class="abs dh ${weekend(d) ? 'we' : ''} ${d === TODAY ? 'now' : ''}" style="left:${pct(i)};width:${pct(1)}">${show(d, WD).slice(0, 2)}<br>${Number(d.slice(8))}</div>`).join('')}</div><span class="s soft" style="text-align:right">in plan</span></div>
@@ -556,7 +572,7 @@ function people() {
 // --- Plan rotation (admins): who takes part, in which order, from which day. The result updates as you go. ---
 let P = null
 function openPlan() {
-  P = { from: PLANNED.length, rounds: 3, five: PIC5, out: new Set(), lists: { ...Object.fromEntries(Object.keys(POOLS).map((k) => [k, [...POOLS[k]]])), any: [...PIC4] }, all: false }
+  P = { from: PLANNED.length, rounds: 3, five: PIC5, out: new Set(), lists: { ...Object.fromEntries(Object.keys(POOLS).map((k) => [k, [...POOLS[k]]])), any: [...PIC4] }, all: false, tell: true }
   const d = $('#plan') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'plan' }))
   d.setAttribute('aria-labelledby', 'plan-title'); d.onclick = planClick; d.onchange = planChange
   planDraw(); d.showModal()
@@ -571,10 +587,10 @@ function planned() {
 function planDraw() {
   const next = planned(), cells = next.flatMap((t, i) => daysOf(t, P.from + i)), day = (i) => addDays(START, i * LENGTH), end = addDays(day(P.from + next.length), -1)
   const list = (k, label, pic) => `<section class="${k}"><h2><span class="cut">${esc(label)}</span><span class="s soft" style="font-weight:400">${n(P.lists[k].filter((p) => !P.out.has(p)).length, 'person').replace('persons', 'people')}</span></h2><ol>${P.lists[k].map((p, i, all) => { const out = P.out.has(p), only = !out && all.filter((x) => !P.out.has(x)).length === 1
-    return `<li class="${out ? 'out' : ''}"><label><input type="checkbox" data-in="${p}" ${out ? '' : 'checked'} ${only ? 'disabled' : ''}><span class="cut">${NAMES[p]}</span></label><button data-move="${k},${i},-1" aria-label="Move ${first(p)} up" ${i ? '' : 'disabled'}>${icon('<path d="m18 15-6-6-6 6"/>')}</button><button data-move="${k},${i},1" aria-label="Move ${first(p)} down" ${i < all.length - 1 ? '' : 'disabled'}>${icon('<path d="m6 9 6 6 6-6"/>')}</button></li>` }).join('')}</ol>${pic ?? ''}</section>`
+    return `<li class="${out ? 'out' : ''}"><label><input type="checkbox" data-in="${p}" ${out ? '' : 'checked'} ${only ? 'disabled' : ''}><span class="cut">${both(p)}</span></label><button data-move="${k},${i},-1" aria-label="Move ${first(p)} up" ${i ? '' : 'disabled'}>${icon('<path d="m18 15-6-6-6 6"/>')}</button><button data-move="${k},${i},1" aria-label="Move ${first(p)} down" ${i < all.length - 1 ? '' : 'disabled'}>${icon('<path d="m6 9 6 6 6-6"/>')}</button></li>` }).join('')}</ol>${pic ?? ''}</section>`
   const rounds = next.reduce((r, t, i) => { if (r.at(-1)?.k !== t.order[0]) r.push({ k: t.order[0], a: i, n: 0 }); r.at(-1).n++; return r }, [])
   const lost = days.filter((d) => d.turn >= P.from && d.who !== d.planned), hit = new Set(cells.filter((d) => d.pic < 5 && hits(d.who, d.day).length).map((d) => d.turn + '-' + d.pic)).size
-  const each = {}; cells.filter((d) => d.pic < 4).forEach((d) => { each[d.who] = (each[d.who] || 0) + 1 }); const least = Math.min(...Object.values(each)), most = Math.max(...Object.values(each))
+  const each = {}; cells.filter((d) => d.pic < 4).forEach((d) => { each[d.who] = (each[d.who] || 0) + 1 }); const rest = Object.keys(each).map((p) => cells.filter((d) => d.pic < 4 && d.who === p && weekend(d.day)).length), least = Math.min(...Object.values(each)), most = Math.max(...Object.values(each))
   const later = PLANNED.map((_, i) => i).filter((i) => day(i) > TODAY), x = $('#plan ol.all')?.scrollTop
   $('#plan').innerHTML = `<form method="dialog"><h1 id="plan-title">Plan rotation</h1>
     <div class="pf"><label>Start<select id="plan-from">${later.map((i) => `<option value="${i}" ${i === P.from ? 'selected' : ''}>${show(day(i), WDD)}</option>`).join('')}<option value="${PLANNED.length}" ${P.from === PLANNED.length ? 'selected' : ''}>${show(day(PLANNED.length), WDD)}, after the current plan</option></select></label>
@@ -582,10 +598,10 @@ function planDraw() {
       <label>PIC5, every day<select id="plan-five">${ADMINS.filter((p) => !P.lists.any.includes(p) || P.out.has(p)).map((p) => `<option value="${p}" ${p === P.five ? 'selected' : ''}>${NAMES[p]}</option>`).join('')}</select></label></div>
     <div class="pl">${Object.entries(TEAMS).map(([k, l]) => list(k, l)).join('')}${list('any', 'PIC4')}</div>
     <div class="pr"><div><h2>New plan, ${span(day(P.from), end)}</h2><ul class="rounds">${rounds.map((r) => `<li><span class="b">${span(day(P.from + r.a), addDays(day(P.from + r.a + r.n), -1))}</span><span class="${r.k}"><i class="dotc"></i>${esc(TEAMS[r.k])} is PIC1</span><span class="soft">${n(r.n, 'turn')}</span></li>`).join('')}</ul></div>
-      <ul class="facts"><li>${least === most ? `Each member is on call for ${n(least, 'day')}` : `Each member is on call for ${least} to ${most} days`}</li><li class="${hit ? 'warn' : ''}">${hit ? `${n(hit, 'clash')} with the work planned so far` : 'No clashes with the work planned so far'}</li>${P.from < PLANNED.length ? `<li>Replaces the current plan from ${show(day(P.from), MD)}</li>` : ''}${lost.length ? `<li class="warn">Overwrites ${n(lost.length, 'day')} changed by hand: ${lost.slice(0, 3).map((d) => `${first(d.who)} on ${show(d.day, MD)}`).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}</li>` : ''}</ul></div>
+      <ul class="facts"><li>${least === most ? `Each member is on call for ${n(least, 'day')}` : `Each member is on call for ${least} to ${most} days`}, ${Math.min(...rest)} to ${Math.max(...rest)} of them on weekends</li><li class="${hit ? 'warn' : ''}">${hit ? `${n(hit, 'clash')} with the work planned so far` : 'No clashes with the work planned so far'}</li>${P.from < PLANNED.length ? `<li>Replaces the current plan from ${show(day(P.from), MD)}</li>` : ''}${lost.length ? `<li class="warn">Overwrites ${n(lost.length, 'day')} changed by hand: ${lost.slice(0, 3).map((d) => `${first(d.who)} on ${show(d.day, MD)}`).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}</li>` : ''}</ul></div>
     <button type="button" class="btn xs" data-all aria-expanded="${P.all}">${P.all ? 'Hide' : 'Show'} all ${next.length} turns</button>
     ${P.all ? `<ol class="all" tabindex="0" aria-label="All turns of the new plan">${next.map((t, i) => `<li><span class="b">${span(day(P.from + i), addDays(day(P.from + i), 2))}</span>${daysOf(t, i).slice(0, 4).map((d) => `<span class="row" style="gap:6px">${chip(d, 'xs')}<span class="cut">${first(d.who)}</span></span>`).join('')}</li>`).join('')}</ol>` : ''}
-    <div class="row pe"><button class="btn">Cancel</button><button class="btn main" type="button" data-plan-save>Save and notify everyone</button></div></form>`
+    <div class="row pe"><label class="tell"><input type="checkbox" id="plan-tell" ${P.tell ? 'checked' : ''}><span>Notify ${'the ' + new Set(cells.map((d) => d.who)).size + ' people in this plan'} in LajurOps</span></label><button class="btn">Cancel</button><button class="btn main" type="button" data-plan-save>Save plan</button></div></form>`
   if (x && $('#plan ol.all')) $('#plan ol.all').scrollTop = x
 }
 function planClick(e) {
@@ -595,14 +611,152 @@ function planClick(e) {
   else if ('planSave' in b.dataset) {
     const next = planned(), at0 = days.findIndex((d) => d.turn >= P.from); PLANNED = [...PLANNED.slice(0, P.from), ...next]
     days.splice(at0 < 0 ? days.length : at0, days.length, ...next.flatMap((t, i) => daysOf(t, P.from + i)))
-    Object.keys(POOLS).forEach((k) => { POOLS[k] = P.lists[k] }); PIC4.splice(0, 9, ...P.lists.any); findRounds(); discard(); sel = null; $('#plan').close(); draw(); toast('Saved. Everyone in the plan gets a notification.')
+    Object.keys(POOLS).forEach((k) => { POOLS[k] = P.lists[k] }); PIC4.splice(0, 9, ...P.lists.any); findRounds(); discard(); sel = null; $('#plan').close(); draw(); toast('Plan saved. ' + (P.tell ? 'Everyone in it gets one notification.' : 'Nobody was notified.'))
   }
 }
 function planChange(e) {
   const t = e.target, id = t.id, who = t.dataset.in
-  if (id === 'plan-from') P.from = +t.value; else if (id === 'plan-rounds') P.rounds = +t.value; else if (id === 'plan-five') P.five = t.value
+  if (id === 'plan-tell') P.tell = t.checked; else if (id === 'plan-from') P.from = +t.value; else if (id === 'plan-rounds') P.rounds = +t.value; else if (id === 'plan-five') P.five = t.value
   else if (who) { if (t.checked) P.out.delete(who); else P.out.add(who) }
   planDraw(); (id ? $('#' + id) : $(`#plan [data-in="${who}"]`))?.focus()
+}
+
+// --- Settings (admins): where the schedule is made ---
+function openSettings() {
+  const d = $('#set') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'set' })), o = (v, l, t) => `<label><input type="radio" name="source" value="${v}" ${source === v ? 'checked' : ''}><span><b>${l}</b><span class="block soft">${t}</span></span></label>`
+  d.setAttribute('aria-labelledby', 'set-title'); d.returnValue = ''
+  d.innerHTML = `<form method="dialog"><h1 id="set-title">Where do you make the schedule?</h1>${o('excel', 'In Excel', 'LajurOps only shows it and finds clashes. The one way to change it is Paste from Excel.')}${o('app', 'In LajurOps', 'Admins can also plan the rotation, swap turns and change days here.')}<p class="rest">Warn when a member has fewer than <input type="number" id="rest" min="0" max="30" value="${REST}" aria-label="Free days between two turns"> free days between two turns</p><div class="row" style="justify-content:flex-end"><button class="btn">Cancel</button><button class="btn main" value="ok">Save</button></div></form>`
+  d.onclose = () => { if (d.returnValue !== 'ok') return; REST = Math.max(0, Math.min(30, +$('#rest').value || 0)); source = d.querySelector('input:checked').value; discard(); sel = null; draw(); toast(source === 'excel' ? 'The schedule now only comes from Excel.' : 'Admins can now change the schedule here.') }
+  d.showModal()
+}
+
+// --- Paste from Excel (admins): read the cells, match the names, show what changes, then import. ---
+let X = null
+const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' '), MONTHS_ID = { mei: 4, agu: 7, ags: 7, okt: 9, des: 11, peb: 1 }
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+const teamOf = (p) => Object.keys(POOLS).find((k) => POOLS[k].includes(p))
+/** One date: 7 Dec 2026, Dec 7 2026, 2026-12-07 or 7/12/2026 (always day first). */
+function readDate(s) {
+  s = plain(s).replace(/^[a-z]+,\s*/, '').replace(/,/g, ''); let m, y, mo, d
+  const month = (w) => MONTHS_ID[w.slice(0, 3)] ?? MONTHS.indexOf(w.slice(0, 3))
+  if ((m = s.match(/^(\d{4})-(\d\d?)-(\d\d?)$/))) [y, mo, d] = [+m[1], m[2] - 1, +m[3]]
+  else if ((m = s.match(/^(\d\d?)[/.-](\d\d?)[/.-](\d{4})$/))) [y, mo, d] = [+m[3], m[2] - 1, +m[1]]
+  else if ((m = s.match(/^(\d\d?)[ -]([a-z]+)[ -](\d{4})$/))) [y, mo, d] = [+m[3], month(m[2]), +m[1]]
+  else if ((m = s.match(/^([a-z]+) (\d\d?) (\d{4})$/))) [y, mo, d] = [+m[3], month(m[1]), +m[2]]
+  else return null
+  const out = new Date(y, mo, d, 12); return out.getMonth() === mo && out.getDate() === d ? iso(out) : null
+}
+/** A day or a range in one cell. "7 - 9 Dec 2026" takes the month and year from the end. */
+function readDates(s) {
+  const one = readDate(s); if (one) return [one, one]
+  const p = s.split(/\s+(?:-|to|s\/d)\s+|\s*[–—]\s*/); let short
+  if (p.length !== 2) { short = s.match(/^\s*(\d\d?)\s*-\s*(\d\d?\s+\D+\d{4})\s*$/); if (!short) return null; p.splice(0, 9, short[1], short[2]) }
+  const b = readDate(p[1]), y = b?.slice(0, 4), a = readDate(p[0]) ?? (b && (readDate(`${p[0]} ${y}`) ?? readDate(`${p[0]} ${MONTHS[b.slice(5, 7) - 1]} ${y}`)))
+  // The year came from the end, so 30 Dec - 2 Jan 2027 starts in the year before.
+  if (a > b && !/\d{4}/.test(p[0])) return [y - 1 + a.slice(4), b]
+  return a && b ? [a, b] : null
+}
+/** Initials, full name, username or email; a first name alone only if one person has it. */
+function readName(s) {
+  const byCode = Object.keys(INITIAL).find((p) => INITIAL[p] === s.trim().toUpperCase()); if (byCode) return byCode
+  const q = plain(s), all = Object.keys(NAMES), hit = all.find((p) => plain(NAMES[p]) === q || p === q || `${p}@example.com` === q); if (hit) return hit
+  const f = all.filter((p) => plain(given(p)) === q); return f.length === 1 ? f[0] : null
+}
+const isCode = (s) => /^[A-Za-z]{3}$/.test(s.trim())
+/** For initials: people without any whose name has these letters in this order. For names: a word that starts the same. */
+const alike = (s) => isCode(s) ? Object.keys(NAMES).filter((p) => !INITIAL[p] && new RegExp('^' + [...plain(s)].join('.*')).test(plain(NAMES[p]))) : Object.keys(NAMES).filter((p) => plain(s).split(/[ .]+/).some((w) => w.length > 2 && plain(NAMES[p]).split(' ').some((x) => x.startsWith(w.slice(0, 3)))))
+
+function readPaste(text) {
+  const cells = text.replace(/\r/g, '').split('\n').filter((l) => l.trim()).map((l) => l.split(l.includes('\t') ? '\t' : ';').map((c) => c.trim().replace(/^"|"$/g, '')))
+  const head = cells[0]?.some((c) => /^pic\s*\d$/i.test(c)) ? cells.shift() : null
+  const two = !!cells[0]?.[1] && !!readDate(cells[0][1]) // start and end in two columns
+  const col = (k) => { const i = head ? head.findIndex((h) => new RegExp(`^pic\\s*${k}$`, 'i').test(h)) : -1; return head ? i : k + (two ? 1 : 0) }
+  const unknown = [], used = {}
+  const rows = cells.map((c, i) => {
+    const r = { i, err: [], warn: [], raw: c[0], ps: [] }, d = two ? [readDate(c[0]), readDate(c[1] ?? '')] : readDates(c[0])
+    if (!d?.[0] || !d[1]) r.err.push(`Can’t read the date “${c[0]}”`)
+    else if (d[1] < d[0]) r.err.push('Ends before it starts')
+    else if (diff(d[0], d[1]) > 13) r.err.push(`${diff(d[0], d[1]) + 1} days long. Is the month written first?`)
+    else { [r.a, r.b] = d; r.days = range(r.a, diff(r.a, r.b) + 1); const twice = r.days.find((x) => used[x] !== undefined); if (twice) r.err.push(`${show(twice, MD)} is also in row ${used[twice] + 1}`); r.days.forEach((x) => { used[x] ??= i }) }
+    for (let k = 1; k <= 5; k++) {
+      const raw = c[col(k)] ?? ''; let p = raw && (readName(raw) ?? X.names[plain(raw)])
+      if (raw && !p) { if (!unknown.some((u) => plain(u.raw) === plain(raw))) unknown.push({ raw, rows: [] }); unknown.find((u) => plain(u.raw) === plain(raw)).rows.push(i + 1) }
+      if (!raw && k === 5) p = PIC5
+      r.ps.push({ raw, p: p || null, kept: !raw })
+    }
+    const who = r.ps.map((x) => x.p), dup = who.find((p, k) => p && who.indexOf(p) !== k); if (dup) r.err.push(`${first(dup)} is in two places`)
+    const teams = who.slice(0, 3).filter(Boolean).map(teamOf); if (!dup) { if (teams.includes(undefined)) r.warn.push('PIC1 to PIC3 has someone from no team'); else if (new Set(teams).size < teams.length) r.warn.push('Two people from one team') }
+    if (who[3] && !PIC4.includes(who[3])) r.warn.push(`${first(who[3])} doesn’t share PIC4`)
+    r.cells = (r.days ?? []).flatMap((day) => r.ps.map((x, k) => { const old = cell(day, k + 1); return { day, pic: k + 1, old, who: x.p ?? (x.kept ? old?.who : null) } }))
+    r.ahead = r.cells.filter((x) => x.day >= TODAY); r.diff = r.ahead.filter((x) => x.who && x.who !== x.old?.who)
+    if (r.ahead.some((x) => !x.who) && r.ps.every((x) => x.p || x.kept)) r.warn.push('An empty place that nobody holds yet')
+    r.state = r.err.length ? 'Problem' : !r.ahead.length ? 'Past, stays as it is' : !r.ahead[0].old ? 'New' : r.diff.length ? 'Changed' : 'No change'
+    return r
+  })
+  // How long each person has rested, with the pasted rows in place.
+  const all = new Map(days.filter((d) => d.pic < 4).map((d) => [d.day + d.pic, { day: d.day, who: d.who }])); rows.filter((r) => !r.err.length).forEach((r) => r.ahead.filter((x) => x.pic < 4 && x.who).forEach((x) => all.set(x.day + x.pic, x)))
+  for (const r of rows.filter((x) => !x.err.length)) for (const p of new Set(r.diff.filter((x) => x.pic < 4).map((x) => x.who))) {
+    const mine = [...all.values()].filter((x) => x.who === p).map((x) => x.day).sort(), here = r.diff.filter((x) => x.who === p).map((x) => x.day), blocks = mine.reduce((o, d) => { if (o.at(-1) && addDays(o.at(-1).at(-1), 1) === d) o.at(-1).push(d); else o.push([d]); return o }, [])
+    const i = blocks.findIndex((b) => b.includes(here[0])), free = [i > 0 ? diff(blocks[i - 1].at(-1), blocks[i][0]) - 1 : 99, blocks[i + 1] ? diff(blocks[i].at(-1), blocks[i + 1][0]) - 1 : 99], least = Math.min(...free)
+    if (blocks[i].length > LENGTH) r.warn.push(`${first(p)} is on call ${blocks[i].length} days in a row`); else if (least < REST) r.warn.push(`${first(p)} has only ${n(least, 'free day')} between two turns`)
+  }
+  return { rows, unknown }
+}
+const EXAMPLES = {
+  changed: ['Changed plan', () => ['10 Dec 2026 - 12 Dec 2026|Dimas Pratama|Nina Kowalski|Dewi Lestari|Maya Chen', '13 Dec 2026 - 15 Dec 2026|Hana Suzuki|Priya Nair|Amir Rahman|Rina Hartono', '16 Dec 2026 - 18 Dec 2026|Yusuf Demir|Ayu Permata|Elena Petrova|Omar Haddad', '19 Dec 2026 - 21 Dec 2026|Sari Wijaya|Arif Nugroho|Bayu Nugraha|Maya Chen', '22 Dec 2026 - 24 Dec 2026|Ingrid Olsen|DPK|Samuel Osei|Rina Hartono', '25 Dec 2026 - 27 Dec 2026|Rafael Costa|Kenji Mori|Intan Puspita|Omar Haddad', '28 Dec 2026 - 30 Dec 2026|Mei|Fatima Zahra|Marta Ricci|Maya Chen', '31 Dec 2026 - 2 Jan 2027|Tomas Novak|Jonas Berg|Sofia Almeida|Rina Hartono'].map((l) => (l + '|Alice Anderson').split('|').map((c) => INITIAL[readName(c)] ?? c).join('|'))],
+  next: ['New months', () => plan({ teams: POOLS, pic4: PIC4, pic5: PIC5, count: 10, past: PLANNED }).map((t, i) => { const a = addDays(START, (PLANNED.length + i) * LENGTH), f = (s) => noon(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); return [`${f(a)} - ${f(addDays(a, 2))}`, ...t.order.map((k) => NAMES[t.pics[k]]), NAMES[t.pic4], i ? '' : NAMES[t.pic5]].join('|') })],
+  wrong: ['With mistakes', () => ['16 Dec 2026 - 18 Dec 2026|Yusuf Demir|Arif Nugroho|Elena Petrova|Omar Haddad|Alice Anderson', '18 Dec 2026 - 21 Dec 2026|Sari Wijaya|Ayu Permata|Bayu Nugraha|Maya Chen|Alice Anderson', '22 Dec 2026 - 24 Dec 2026|Ingrid Olsen|Samuel Osei|Samuel Osei|Rina Hartono|Alice Anderson', '25 Desember|Rafael Costa|Kenji Mori|Intan Puspita|Omar Haddad|Alice Anderson']],
+}
+function openImport() {
+  X = { text: '', names: {}, step: 1, tell: true }
+  const d = $('#imp') || document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'imp' }))
+  d.setAttribute('aria-labelledby', 'imp-title')
+  d.onclick = (e) => { const s = e.target.closest('button')?.dataset; if (!s) return
+    if (s.ex) { X.text = ['Date|PIC1|PIC2|PIC3|PIC4|PIC5', ...EXAMPLES[s.ex][1]()].join('\n').replaceAll('|', '\t'); X.names = {}; X.step = 2; impDraw() }
+    else if ('back' in s) { X.step = 1; impDraw(); $('#imp-text').focus() }
+    else if ('read' in s) { X.text = $('#imp-text').value; if (X.text.trim()) { X.step = 2; impDraw() } }
+    else if ('impSave' in s) impSave() }
+  d.onpaste = () => setTimeout(() => { const t = $('#imp-text'); if (t && /[\n\t]/.test(t.value)) { X.text = t.value; X.step = 2; impDraw() } })
+  d.onchange = (e) => { if (e.target.id === 'imp-tell') { X.tell = e.target.checked; return } const k = e.target.dataset.name; if (k) { X.names[k] = e.target.value || undefined; impDraw(); ($('#imp [data-name]') ?? $('#imp [data-imp-save]')).focus() } }
+  impDraw(); d.showModal()
+}
+/** Initials typed in the spreadsheet for people who have none yet. */
+const newCodes = () => Object.entries(X.names).filter(([k, p]) => p && isCode(k) && !INITIAL[p] && !badInitials(p, k.toUpperCase())).map(([k, p]) => [p, k.toUpperCase()])
+function impDraw() {
+  const foot = (b) => `<div class="row pe"><button class="btn">Cancel</button>${b}</div>`
+  if (X.step === 1) {
+    $('#imp').innerHTML = `<form method="dialog"><div><h1 id="imp-title">Paste from Excel</h1><p class="soft">Select the rows in your spreadsheet, copy them, and paste them below. You see every change before it is saved.</p></div>
+      <div class="scroll"><table class="xl" aria-label="Expected columns"><tr><th>Date</th>${[1, 2, 3, 4, 5].map((k) => `<th>PIC${k}</th>`).join('')}</tr><tr><td>7 Dec 2026 - 9 Dec 2026</td><td>BBR</td><td>LMT</td><td>LWB</td><td>OHD</td><td>AAN</td></tr></table></div>
+      <label>Cells from Excel<textarea id="imp-text" rows="8" placeholder="Paste here (Ctrl+V)" spellcheck="false" autofocus>${esc(X.text)}</textarea></label>
+      <ul class="hint s soft"><li>The header row is optional. Start and end may also be two columns.</li><li>Use initials, full names, usernames or email addresses.</li><li>7/12/2026 is read as 7 December.</li></ul>
+      <p class="ex s"><b>Mockup only:</b> try an example ${Object.entries(EXAMPLES).map(([k, [l]]) => `<button type="button" class="btn xs" data-ex="${k}">${l}</button>`).join('')}</p>
+      ${foot('<button type="button" class="btn main" data-read>Check the rows</button>')}</form>`
+    return
+  }
+  const { rows, unknown } = readPaste(X.text), bad = rows.filter((r) => r.err.length).length, use = rows.filter((r) => ['New', 'Changed'].includes(r.state)), d = use.flatMap((r) => r.diff)
+  const people = new Set(d.flatMap((x) => [x.who, x.old?.who]).filter(Boolean)).size, lost = d.filter((x) => x.old && x.old.who !== x.old.planned), past = rows.filter((r) => r.state.startsWith('Past')).length
+  const clashing = new Set(rows.flatMap((r) => r.err.length ? [] : r.ahead.filter((x) => x.pic < 5 && x.who && hits(x.who, x.day).length).map((x) => r.i + '-' + x.pic))).size
+  const dated = rows.filter((r) => r.days).sort((a, b) => a.a < b.a ? -1 : 1), gaps = dated.slice(1).map((r, i) => [addDays(dated[i].b, 1), addDays(r.a, -1)]).filter(([a, b]) => a <= b)
+  const td = (r, x, k) => {
+    if (x.raw && !x.p) return `<td class="un">${esc(x.raw)}</td>`
+    const c = r.cells.filter((y) => y.pic === k + 1), now = x.p ?? c[0]?.who, was = [...new Set(r.diff.filter((y) => y.pic === k + 1 && y.old).map((y) => y.old.who))], h = r.err.length || k > 3 || !now ? [] : [...new Set(r.ahead.filter((y) => y.pic === k + 1).flatMap((y) => hits(now, y.day)))]
+    return `<td class="${was.length ? 'ch' : ''}">${now ? both(now) : '<span class="warn">Empty</span>'}${was.length ? `<span class="s soft block">instead of ${was.map(first).join(' and ')}</span>` : ''}${h.map((t) => `<span class="s warn block" title="${esc(t.title)}, ${show(t.from, WDD)}, ${time(t)}">${TRI} ${esc(t.title)}</span>`).join('')}</td>`
+  }
+  $('#imp').innerHTML = `<form method="dialog"><div class="row wrap"><div><h1 id="imp-title">Check before importing</h1><p class="soft">${n(rows.length, 'row')}${dated.length ? `, ${span(dated[0].a, dated.at(-1).b)}` : ''}. Nothing is saved yet.</p></div><button type="button" class="btn push" data-back>Edit or paste again</button></div>
+    ${unknown.length ? `<div class="note"><b>${unknown.length === 1 ? 'One name isn’t' : unknown.length + ' names aren’t'} known yet. Who is it?</b><span class="s block">New initials are saved for that person, so you only choose once.</span>${unknown.map((u) => { const like = alike(u.raw), o = (l) => l.map((p) => `<option value="${p}">${NAMES[p]}</option>`).join(''); return `<label class="who-is"><span><b>${esc(u.raw)}</b> <span class="s">row ${u.rows.join(', ')}</span></span><select data-name="${esc(plain(u.raw))}"><option value="">Choose a person</option>${like.length ? `<optgroup label="Similar names">${o(like)}</optgroup>` : ''}<optgroup label="Everyone">${o(Object.keys(NAMES).filter((p) => !like.includes(p)))}</optgroup></select></label>` }).join('')}</div>` : ''}
+    ${newCodes().map(([p, c]) => `<p class="note ok"><b>${c}</b> will be saved as the initials of ${NAMES[p]}.</p>`).join('')}
+    <div class="scroll pv" tabindex="0" role="region" aria-label="Rows to import"><table class="xl"><thead><tr><th></th><th>Date</th>${[1, 2, 3, 4, 5].map((k) => `<th>PIC${k}</th>`).join('')}<th>Result</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r.err.length ? 'bad' : ['Past, stays as it is', 'No change'].includes(r.state) ? 'dim' : ''}"><td class="soft">${r.i + 1}</td><td class="b">${r.a ? span(r.a, r.b) : esc(r.raw)}</td>${r.ps.map((x, k) => td(r, x, k)).join('')}<td><span class="st ${r.err.length ? 'e' : r.state === 'New' ? 'nw' : r.state === 'Changed' ? 'cg' : ''}">${r.state}</span>${[...r.err, ...r.warn].map((t) => `<span class="s warn block">${t}</span>`).join('')}</td></tr>`).join('')}</tbody></table></div>
+    <ul class="sum">${use.length ? `<li><b>${n(use.length, 'turn')}</b> ${use.length === 1 ? 'is' : 'are'} new or changed</li>` : ''}${clashing ? `<li class="warn">${n(clashing, 'clash')} with planned work. You can solve ${clashing === 1 ? 'it' : 'them'} after importing, in the Clashes tab</li>` : '<li>No clashes with planned work</li>'}${lost.length ? `<li class="warn">Overwrites ${n(lost.length, 'day')} changed by hand: ${lost.slice(0, 3).map((x) => `${first(x.old.who)} on ${show(x.day, MD)}`).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}</li>` : ''}${gaps.map(([a, b]) => `<li class="warn">${span(a, b)} ${a === b ? 'is' : 'are'} not in the rows</li>`).join('')}${past ? `<li>${n(past, 'row')} in the past ${past === 1 ? 'is' : 'are'} left alone</li>` : ''}</ul>
+    ${foot(`${people ? `<label class="tell"><input type="checkbox" id="imp-tell" ${X.tell ? 'checked' : ''}><span>Notify ${people === 1 ? 'the person affected' : `the ${people} people affected`} in LajurOps</span></label>` : ''}${bad || unknown.length ? `<span class="s warn">${bad ? `Fix ${n(bad, 'row')} first` : 'Match the names first'}</span>` : ''}<button type="button" class="btn main" data-imp-save ${bad || unknown.length || !d.length ? 'disabled' : ''}>${d.length || bad || unknown.length ? `Import${use.length ? ` ${n(use.length, 'turn')}` : ''}` : 'Nothing to import'}</button>`)}</form>`
+}
+function impSave() {
+  const use = readPaste(X.text).rows.filter((r) => ['New', 'Changed'].includes(r.state)).sort((a, b) => a.a < b.a ? -1 : 1), next = (d) => addDays(START, d * LENGTH)
+  let end = PLANNED.length; const add = use.filter((r) => r.state === 'New')
+  if (!add.every((r) => r.a === next(end) && r.days.length === LENGTH && r.ps.every((x) => x.p) && new Set(r.ps.slice(0, 3).map((x) => teamOf(x.p))).size === 3 && ++end)) return toast('This mockup can only save new three-day turns that follow the plan. The app would take these rows.')
+  add.forEach((r) => { const w = r.ps.map((x) => x.p), t = { order: w.slice(0, 3).map(teamOf), pics: Object.fromEntries(w.slice(0, 3).map((p) => [teamOf(p), p])), pic4: w[3], pic5: w[4] }; days.push(...daysOf(t, PLANNED.length)); PLANNED.push(t) })
+  use.filter((r) => r.state === 'Changed').forEach((r) => r.ahead.filter((x) => x.old && x.who).forEach((x) => { x.old.who = x.old.planned = x.who; if (x.pic < 4) x.old.team = teamOf(x.who) ?? x.old.team }))
+  newCodes().forEach(([p, c]) => { INITIAL[p] = c })
+  pasted = `From Excel, last pasted ${show(TODAY, MD)} by ${first(view)}`; findRounds(); discard(); sel = null; $('#imp').close(); tab = 'schedule'; person = ''; const t = Math.floor(diff(START, use[0].a) / LENGTH); rounds.add(ROUNDS.findIndex((r) => r.all.includes(t))); draw(); $(`[data-turn="${t}"]`)?.scrollIntoView({ block: 'center' }); toast(`Imported ${n(use.length, 'turn')}. ${X.tell ? 'Everyone affected gets a notification.' : 'Nobody was notified.'}`)
 }
 
 // --- E. On-call in the app's calendars ---
@@ -633,7 +787,7 @@ function lanesOf(items) {
 }
 const calTasks = () => TASKS.filter((t) => t.from && t.to && t.type !== 'project' && (!ws || t.ws === ws) && (!person || t.who.includes(person)) && canSee(t))
 const dutyRuns = (cols) => [1, 2, 3, 4].flatMap((p) => runs(days.filter((d) => d.pic === p && cols.includes(d.day) && inCal(d)))).map((r) => ({ a: diff(cols[0], r[0].day), b: diff(cols[0], r.at(-1).day) + 1, r }))
-const runBar = (x, n, top) => `<button class="oc-run ${css(x.r[0])}" ${open(x.r[0])} style="top:${top}px;${box(x.a, x.b, n)}"><b>${x.r[0].pic}</b><span class="cut">${you(whoNow(x.r[0]))}</span>${flagged(x.r)}</button>`
+const runBar = (x, n, top) => `<button class="oc-run ${css(x.r[0])}" ${open(x.r[0])} style="top:${top}px;${box(x.a, x.b, n)}"><b>${x.r[0].pic}</b><span class="cut">${code(whoNow(x.r[0]))}</span>${flagged(x.r)}</button>`
 
 function timeGrid(cols) {
   const n = cols.length, from = cols[0], tasks = calTasks(), segs = duty ? segments(cols) : [], bars = duty ? dutyRuns(cols) : []
@@ -641,7 +795,7 @@ function timeGrid(cols) {
   let top = ''
   if (duty && how === 'line') {
     const text = (s) => person ? `<span>${chip(s.list[0], 'xs')}${person === view ? 'You are on call' : first(person) + ' is on call'}, PIC${s.list[0].pic}${flagged(s.all)}</span>`
-      : (n === 1 ? days.filter((d) => d.day === cols[0] && (inCal(d) || (d.pic === 5 && !ws))) : s.list).map((d) => `<span class="${whoNow(d) === view ? 'you' : d.pic === 1 ? 'b' : ''}">${chip(d, 'xs')}${you(whoNow(d))}${flagged(s.all.filter((x) => x.pic === d.pic))}</span>`).join('')
+      : (n === 1 ? days.filter((d) => d.day === cols[0] && (inCal(d) || (d.pic === 5 && !ws))) : s.list).map((d) => `<span class="${whoNow(d) === view ? 'you' : d.pic === 1 ? 'b' : ''}">${chip(d, 'xs')}${code(whoNow(d))}${flagged(s.all.filter((x) => x.pic === d.pic))}</span>`).join('')
     top = `<div class="gr" style="border-bottom:1px solid var(--line)"><div class="lab">on call</div><div class="oc-row" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${bg()}${segs.map((s) => `<button class="oc-seg" ${open(s.list[0])} style="grid-column:${s.a + 1}/${s.b + 1}" aria-label="On call ${span(s.all[0].day, s.all.at(-1).day)}: ${s.list.map((d) => `PIC${d.pic} ${first(whoNow(d))}`).join(', ')}">${text(s)}</button>`).join('') || `<span class="s soft" style="grid-column:1/-1;padding:3px 10px">${person === view ? 'You are' : person ? first(person) + ' is' : 'Nobody is'} not on call ${n === 1 ? 'this day' : 'this week'}</span>`}</div></div>`
   }
   if (duty && how === 'rows') {
@@ -690,7 +844,7 @@ function agenda() {
     const rows = tasks.filter((t) => t.from < addDays(d, 1) + 'T00:00' && t.to > d + 'T00:00').sort((a, b) => (a.type === 'hourly') - (b.type === 'hourly') || (a.from < b.from ? -1 : 1)), line = duty ? days.filter((x) => x.day === d && (inCal(x) || (x.pic === 5 && !ws && !person))) : []
     if (!rows.length && !line.length) return ''
     return `<section><h3 class="${d === TODAY ? 'now' : ''}"><span>${show(d, { weekday: 'long' })}</span><span class="soft" style="font-weight:400">${show(d, { month: 'long', day: 'numeric', year: 'numeric' })} · ${n(rows.length, 'task')}</span></h3>
-      ${line.length ? `<button class="oc-line" ${open(line[0])}><span class="t">on call</span>${line.map((x) => `<span class="${whoNow(x) === view ? 'you' : x.pic === 1 ? 'b' : ''}">${chip(x, 'xs')}${you(whoNow(x))}</span>`).join('')}</button>` : ''}
+      ${line.length ? `<button class="oc-line" ${open(line[0])}><span class="t">on call</span>${line.map((x) => `<span class="${whoNow(x) === view ? 'you' : x.pic === 1 ? 'b' : ''}">${chip(x, 'xs')}${code(whoNow(x))}</span>`).join('')}</button>` : ''}
       ${rows.map((t) => { const c = duty ? onCallFor(t).filter((x) => own([x])) : []; return `<button class="tr" data-task="${t.k}"><span class="t">${t.type === 'hourly' ? time(t) : 'all day'}</span><i style="background:${t.type === 'hourly' ? '#8b5cf6' : '#0ea5e9'}"></i><span class="cut" style="flex:1">${label(t)}</span>${c.map((x) => `<span class="tag">${TRI}${you(whoNow(x))}: PIC${x.pic}</span>`).join('')}<span class="st">${t.st.replace('_', ' ')}</span></button>` }).join('')}</section>` }).join('')}</div>`
 }
 function sidePanel() {
@@ -719,11 +873,12 @@ function calendar() {
 // --- New task: says who is on call while you choose the person ---
 let draftTask = null
 function taskNote() {
+  const you = (p) => p === view ? 'You' : given(p)
   const t = draftTask, who = $('#nt-who').value, pri = $('#nt-pri').value, d = onDay(who, t.day), big = ['high', 'urgent'].includes(pri)
   const mine = Object.keys(POOLS).find((k) => POOLS[k].includes(who)), free = (mine ? POOLS[mine] : []).filter((p) => p !== who && !(onDay(p, t.day)?.pic < 5) && !booked(p, t.day).some((x) => x.a < t.h + 1 && t.h < x.b))
   const busy = d && d.pic < 5
   $('#nt-note').className = 'note ' + (busy && big ? '' : 'ok')
-  $('#nt-note').innerHTML = busy ? `<b>${you(who)} ${who === view ? 'are' : 'is'} on call as PIC${d.pic} that day.</b> ${big ? 'This will show up as a clash.' : 'At this priority it won’t show up as a clash.'}${free.length ? ` Free then and not on call: ${free.slice(0, 3).map(you).join(', ')}${free.length > 3 ? ` and ${free.length - 3} more` : ''}.` : ''}` : `${you(who)}${who === view ? ' are' : ' is'} not on call that day.`
+  $('#nt-note').innerHTML = busy ? `<b>${you(who)} ${who === view ? 'are' : 'is'} on call as PIC${d.pic} that day.</b> ${big ? 'This will show up as a clash.' : 'At this priority it won’t show up as a clash.'}${free.length ? ` Free then and not on call: ${free.slice(0, 3).map((p) => you(p)).join(', ')}${free.length > 3 ? ` and ${free.length - 3} more` : ''}.` : ''}` : `${you(who)}${who === view ? ' are' : ' is'} not on call that day.`
 }
 function newTask(day, h) {
   draftTask = { day, h: Math.min(h, 23) }
@@ -733,6 +888,14 @@ function newTask(day, h) {
   d.onchange = taskNote; d.onclose = () => d.returnValue === 'ok' && toast('The mockup doesn’t save tasks.'); d.returnValue = ''
   d.showModal(); taskNote()
 }
+
+// --- Users: the existing page, with initials ---
+function usersPage() {
+  const rows = Object.keys(NAMES), none = rows.filter((p) => !INITIAL[p]).length
+  return shell('users', `<div><h1>Users</h1><p class="s soft">${n(rows.length, 'person').replace('persons', 'people')}${none ? `, ${none} without initials` : ''}</p></div>`, `<section class="card" style="overflow:auto"><table class="xl"><tr><th>Initials</th><th>User</th><th>Email</th><th>Role</th></tr>${rows.map((p) => `<tr><td><input class="ini" maxlength="3" data-ini="${p}" value="${INITIAL[p] ?? ''}" placeholder="–" aria-label="Initials of ${NAMES[p]}"></td><td class="b">${NAMES[p]}</td><td>${p}@example.com</td><td>${ADMINS.includes(p) ? 'Admin' : 'Member'}</td></tr>`).join('')}</table></section>`)
+}
+/** Returns what is wrong with these initials, or nothing. */
+function badInitials(p, v) { const o = Object.keys(INITIAL).find((x) => x !== p && INITIAL[x] === v); return !/^[A-Z]{3}$/.test(v) ? 'Initials are exactly three letters, A to Z.' : o ? `${v} already belongs to ${NAMES[o]}.` : '' }
 
 // --- the bar around the app ---
 const HOW_WHY = {
@@ -750,7 +913,7 @@ function draw() {
   const el = document.activeElement, key = el?.dataset && ['duty', 'open', 'give', 'pick', 'round', 'cv', 'nav', 'tab'].find((k) => el.dataset[k]), val = key && el.dataset[key]
   const x = $('.grid')?.scrollLeft, y = $('.tg')?.scrollTop, had = !!$('.tg')
   $('#root').innerHTML = `<header class="mock"><nav aria-label="Mockup"><span>Mockup</span><button data-page="oncall" ${page === 'oncall' ? 'aria-current="page"' : ''}>On-Call page</button><button data-page="cal" ${page === 'cal' ? 'aria-current="page"' : ''}>On-call in the calendars</button></nav><label class="push">View as <select class="sel" id="view"><option value="omar" ${view === 'omar' ? 'selected' : ''}>Omar (admin)</option><option value="arif" ${view === 'arif' ? 'selected' : ''}>Arif (member)</option></select></label></header>
-    <div class="why"><p>${page === 'cal' ? HOW_WHY[how] : WHY[tab]}</p>${page === 'cal' ? `<span class="row push">Show on-call as <span class="seg">${Object.entries(HOW).map(([k, l]) => `<button ${pressed(k === how)} data-how="${k}">${l}</button>`).join('')}</span></span>` : ''}</div>${page === 'cal' ? calendar() : oncall()}`
+    <div class="why"><p>${page === 'cal' ? HOW_WHY[how] : page === 'users' ? 'The existing Users page with one new column. Three capital letters, different for everyone. Type in a box to change one.' : WHY[tab] + (source === 'excel' ? ' The schedule comes from Excel. To also try planning and swapping in the app, open Settings as an admin.' : '')}</p>${page === 'cal' ? `<span class="row push">Show on-call as <span class="seg">${Object.entries(HOW).map(([k, l]) => `<button ${pressed(k === how)} data-how="${k}">${l}</button>`).join('')}</span></span>` : ''}</div>${page === 'cal' ? calendar() : page === 'users' ? usersPage() : oncall()}`
   if (x && $('.grid')) $('.grid').scrollLeft = x
   if ($('.tg')) $('.tg').scrollTop = had ? y : 7 * 48 - 12
   if (val) $$(`[data-${key}]`).find((b) => b.dataset[key] === val)?.focus({ preventScroll: true })
@@ -762,7 +925,7 @@ const go = (p) => { page = p; sel = null; side = null; person = ''; if (p === 'c
 /** Opens a turn on the Schedule tab; with a PIC, ready to change. */
 function showTurn(turn, pic) {
   if (page !== 'oncall') go('oncall')
-  tab = 'schedule'; person = ''; wide = false; sel = pic && admin() ? { turn, pic } : null; rounds.add(ROUNDS.findIndex((r) => r.all.includes(turn))); draw()
+  tab = 'schedule'; person = ''; wide = false; sel = pic && canEdit() ? { turn, pic } : null; rounds.add(ROUNDS.findIndex((r) => r.all.includes(turn))); draw()
   $(`[data-turn="${turn}"]`)?.scrollIntoView({ block: 'center' })
 }
 
@@ -771,7 +934,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.closest('dialog')) return
   const s = b.dataset
   if (s.page) { go(s.page); if (s.page === 'cal') ws = null }
-  else if (s.nav) { if (s.nav === 'oncall') { if (page !== 'oncall') go('oncall') } else { go('cal'); ws = s.nav.startsWith('ws-') ? s.nav.slice(3) : null } }
+  else if (s.nav) { if (s.nav === 'oncall') { if (page !== 'oncall') go('oncall') } else if (s.nav === 'users') go('users'); else { go('cal'); ws = s.nav.startsWith('ws-') ? s.nav.slice(3) : null } }
   else if (s.tab) { tab = s.tab; sel = null }
   else if (s.how) { how = s.how; if (cv === 'agenda') cv = 'week' }
   else if (s.round) { const k = +s.round; if (rounds.has(k)) rounds.delete(k); else rounds.add(k) }
@@ -803,11 +966,14 @@ document.addEventListener('click', (e) => {
   else if (s.goto) return showTurn(...s.goto.split(',').map(Number))
   else if ('inert' in s) return toast('This page stays as it is today.')
   else if ('plan' in s) return openPlan()
+  else if ('import' in s) return openImport()
+  else if ('settings' in s) return openSettings()
   else return
   draw()
 })
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'view') { view = e.target.value; discard(); sel = null; side = null; person = ''; if (ws && !admin() && !MAY_SEE[view].includes(ws)) ws = null; draw() }
+  if (e.target.id === 'view') { view = e.target.value; discard(); sel = null; side = null; person = ''; if (page === 'users' && !admin()) page = 'oncall'; if (ws && !admin() && !MAY_SEE[view].includes(ws)) ws = null; draw() }
+  if (e.target.dataset.ini) { const p = e.target.dataset.ini, v = e.target.value.trim().toUpperCase(), bad = v && badInitials(p, v); if (bad) toast(bad); else { if (v) INITIAL[p] = v; else delete INITIAL[p]; toast(v ? `${NAMES[p]} is now ${v}.` : `${NAMES[p]} has no initials now.`) } draw() }
   if (e.target.id === 'person') { person = e.target.value; side = null; sel = null; draw() }
 })
 // People: swap turns or give a day, by dragging or with the arrow keys.

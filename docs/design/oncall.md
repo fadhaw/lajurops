@@ -1,6 +1,6 @@
 # On-call schedule: system design
 
-**Status:** fourth draft. Nothing is built yet. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
+**Status:** fifth draft. Nothing is built yet. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
 a browser; "View as" at the top right switches between an admin and a member).
 
 The whole bureau shares **one** on-call line of five people, called in order from PIC1 to PIC5. LajurOps is where the
@@ -23,6 +23,9 @@ therefore has no alerts, no "who do I call now" screen and no phone numbers.
 | Who makes a trade? | Only an admin. Members agree among themselves and ask an admin to change the schedule |
 | Must a trade be equal? | Normally yes, but the app allows uneven ones |
 | Teams of different sizes | While a team is PIC1, each of its members is PIC1 exactly once. The round is as long as that team has members |
+| Where is the schedule made? | In Excel, and pasted into the app. A setting also allows making it in the app itself |
+| How are people shown? | By their initials: three capital letters, a new field on each user |
+| How long must the rest between two turns be? | Not equal for everyone, only never too close: the app warns below 7 free days |
 | Who is PIC4? | Three admins take turns. They don't take PIC1 to PIC3 turns, so they are not counted in the 10 to 11 members |
 
 ## How the rotation works
@@ -68,6 +71,79 @@ What this means for teams of 10 to 11:
 | Until every team has been PIC1 | 31 turns, about three months. This is the suggested length of a plan |
 | PIC4 | 3 days out of every 9, for each of the three people |
 
+### Is it fair?
+
+Each team has a fixed list. Every turn takes the next person on it, and after the last person it starts again. For teams
+of 10, 11 and 10, that gives:
+
+| What should be equal | Result |
+|----------------------|--------|
+| Days on call | Everyone in a team has the same number, or one turn (3 days) more while the list isn't finished |
+| Being called first | Everyone is PIC1 exactly once per cycle of about three months |
+| Rest | Doesn't have to be equal, because teams differ in size. It only must not be too short, see below |
+| Weekend days | Exactly 6 Saturdays and Sundays in every 7 turns, for everyone |
+| Weekends in a row | Never more than 2 turns in a row that touch a weekend |
+
+**Why weekends even out.** With 10 members a turn comes back after 30 days, and with 11 after 33 days. Neither is a whole
+number of weeks, so a person's turn starts on a different weekday each time and has been on all seven after 7 turns.
+
+**It takes time.** Seven turns are about seven months. Within one three-month plan, a member can have between 0 and 3
+weekend days.
+
+**Two weekends in a row can't be avoided completely.** A 3-day turn touches a weekend in 4 of 7 cases, so more than half
+of all turns do. A version that picks whoever had the fewest weekends so far was tested too. It was no more even, and
+people got shorter rests and up to 4 weekend turns in a row. The simple list is therefore kept.
+
+**Rest between turns.** A bigger team rests longer, and that is fine. What matters is that nobody is on call twice within a
+short time. The app warns when a member has **fewer than 7 free days** between two turns, or more than one turn in a row.
+Admins can change the number under Settings. It is a warning, not a ban: in a very small team it can't be avoided. The
+check runs on every import and decides which swaps are suggested. It doesn't apply to PIC4, where three people always
+have 6 free days between turns.
+
+With teams of 10 and 11 the list itself gives 27 and 30 free days, so the warning mostly catches swaps and slips in the
+spreadsheet.
+
+**What it doesn't know:** public holidays, personal wishes, and teams of 7 or 14, whose members would always get the same
+weekdays. Those need a swap by hand. The People tab shows each person's days and weekend days, including after swaps and
+for schedules made in Excel, so an uneven share is visible.
+
+## Where the schedule is made
+
+An admin chooses this once, under **Settings** on the On-Call page.
+
+| | In Excel | In LajurOps |
+|---|---|---|
+| Schedule, Month, People, calendars | yes | yes |
+| Finding clashes, and who is free to swap | yes | yes |
+| Paste from Excel | yes, the only way to change anything | yes |
+| Plan rotation, swap turns, change days | no | yes |
+
+With **In Excel**, the app only presents the schedule. Nothing can be edited in it, so it can never differ from the
+spreadsheet without anyone noticing. The page shows when it was last pasted and by whom. To solve a clash or replace
+someone who is ill, an admin changes the spreadsheet and pastes the changed rows again; one row is enough. The rotation
+rules above are then up to whoever fills in the spreadsheet.
+
+The setting can be changed at any time, and the schedule stays as it is.
+
+## Initials
+
+Every user gets a new field, **Initials**: exactly three capital letters, and no two users can have the same. It does two
+jobs:
+
+- **Reading the spreadsheet,** which may contain only initials. They tell the import who is meant.
+- **Keeping the On-Call page compact.** The schedule, the month and the calendars' on-call row show `AYP` instead of
+  "Ayu Permata". Pointing at the initials shows the full name.
+
+Where there is room, or where a mistake would matter, both are shown: the People and Clashes tabs, the person filter, and
+the import preview. The rest of LajurOps keeps using full names.
+
+Initials are optional, because existing accounts have none. Someone without them appears with their first name. There are
+two ways to fill them in:
+
+1. **On the Users page,** where admins see and edit them in a new column.
+2. **During an import.** When the spreadsheet has initials nobody uses yet, the dialog asks once whose they are, with
+   matching names first, and saves them for that person. The first import can therefore set up the whole bureau.
+
 ## The On-Call page
 
 One page in the menu, above the workspaces, with four tabs. All of them show the same data. A line under the title
@@ -80,10 +156,57 @@ tells each person when their next two turns are.
 | **Clashes** | A to-do list of turns that fall on important work, each with swaps that solve it. The number on the tab shows how many are left |
 | **People** | One team at a time, one line per member, with turns and important work on the same time axis. Admins can drag a turn to a teammate |
 
-**Planning** is a dialog for admins: tick who takes part, put each team in order, choose the first day and the number of
-rounds. Before saving, it shows the dates of each round, how many days each member gets, how many clashes there are with
+**Planning** (only if the schedule is made in LajurOps) is a dialog for admins: tick who takes part, put each team in order, choose the first day and the number of
+rounds. Before saving, it shows the dates of each round, how many days and weekend days each member gets, how many clashes there are with
 the work planned so far, and which hand-made changes would be overwritten. It never touches days that have passed or the
 turn in progress, and it continues each team's list from where the last plan stopped.
+
+## Importing from Excel
+
+The bureau already keeps its schedule in a spreadsheet. **Paste from Excel**, next to **Plan rotation**, brings it into
+the app without typing it again. Only admins see the button.
+
+1. **Copy** the rows in Excel and paste them into the dialog. It expects the spreadsheet's own columns:
+
+   | Date | PIC1 | PIC2 | PIC3 | PIC4 | PIC5 |
+   |------|------|------|------|------|------|
+   | 7 Dec 2026 - 9 Dec 2026 | BBR | LMT | LWB | OHD | AAN |
+
+2. **Check** the preview. Every row says whether it is new, changed, the same, in the past or has a problem. Changed
+   places show who was there before, and turns that clash with important work are marked.
+3. **Import.** All rows are saved together or none at all.
+
+**What it can read**
+
+- **Dates:** a range in one cell, a single day, or start and end in two columns. `7 Dec 2026`, `2026-12-07` and
+  `7/12/2026` all work, with English or Indonesian month names. Numbers are always read day first.
+- **Columns:** the header row is optional. With one, the PIC columns can be in any order.
+- **People:** initials, full names, usernames or email addresses. A first name is enough if only one person has it. For any other
+  name, the dialog asks once who it is and uses the answer for all rows. It never guesses.
+- **Empty cells:** an empty PIC5 means the usual person, because merged cells arrive empty when copied. Any other empty
+  cell keeps whoever has that place now.
+
+**What stops an import, and what doesn't**
+
+| Stops it until fixed | Only shows a warning |
+|----------------------|----------------------|
+| A date that can't be read, ends before it starts, or covers more than 14 days | A clash with important work |
+| The same day in two rows | Days changed by hand that would be overwritten |
+| One person in two places on the same day | Two people from one team, or someone outside the PIC4 group in PIC4 |
+| A name that isn't matched to a person | Days missing between two rows |
+| | Too few free days between two turns of the same person |
+
+**How it fits the rest**
+
+- **An import counts as a plan,** not as a change by hand. Each row is one turn, and the next **Plan rotation** continues
+  from the last one.
+- **Only the pasted days change.** The rest of the schedule stays as it is.
+- **Past days** already in the schedule are never changed. Past days it doesn't have yet are added, so a first import can
+  include the history that the rotation continues from.
+- **Importing the same rows twice** changes nothing the second time.
+- **Everyone needs an account first.** The import doesn't create users.
+
+It is a one-time copy. Later edits in the spreadsheet don't reach the app until they are pasted again.
 
 ## Finding and solving clashes
 
@@ -94,19 +217,19 @@ midnight counts for both days.
 The demo data has 31 people in three teams, with 124 turns of PIC1 to PIC4 over three months. This rule marks 11 of
 them. Marking any hourly task would give 22, and any task at all 35, which is too many to act on.
 
-Clashes show up in four places, so they are found early:
+Clashes show up early, in these places:
 
 1. **While creating a task:** the form says if the person is on call that day, and who on the team is free.
 2. **In the calendars:** the task and the on-call row both carry a mark.
 3. **On the On-Call page:** in the Clashes tab, and next to the turn in the other tabs.
-4. **While planning a rotation,** before it is saved.
+4. **While planning a rotation or importing from Excel,** before it is saved.
 
 **Suggested swaps.** With ten teammates to choose from, an admin shouldn't have to compare calendars. The app ranks the
 teammates, and puts a swap first when:
 
 - the teammate has no important work on the days they would take over,
 - the first person has no important work on the days they would take back,
-- neither of them would have two turns in a row, and
+- neither of them gets a turn too close to another one, and
 - the two turns are as close together as possible.
 
 Both people take over the same number of days, so these trades are equal. Solving a clash is one click and **Save**. If
@@ -154,7 +277,7 @@ Ordinary all-day events are less work to build, but only three all-day rows fit,
 | | Admins | Members |
 |---|---|---|
 | See the whole schedule | yes | yes |
-| Plan the rotation | yes | no |
+| Plan the rotation, import from Excel | yes | no |
 | Change who is on call on a day | yes | no, they ask an admin |
 | See clashes with tasks | everyone's | their own |
 
@@ -168,12 +291,19 @@ One migration (`021`). The schedule belongs to the bureau, so it has no workspac
 existing workspaces.
 
 ```sql
+-- Optional, because existing accounts have none.
+ALTER TABLE users ADD COLUMN initial text UNIQUE CHECK (initial ~ '^[A-Z]{3}$');
+
 -- Settings: one row for the whole bureau.
 CREATE TABLE oncall_settings (
     only_row  boolean PRIMARY KEY DEFAULT true CHECK (only_row),
     tz        text NOT NULL,                        -- whose midnight, e.g. Asia/Jakarta
     turn_days integer NOT NULL DEFAULT 3 CHECK (turn_days BETWEEN 1 AND 14),
-    pic5_id   uuid REFERENCES users(id) ON DELETE SET NULL
+    min_rest  integer NOT NULL DEFAULT 7 CHECK (min_rest BETWEEN 0 AND 30),  -- free days between turns before a warning
+    pic5_id   uuid REFERENCES users(id) ON DELETE SET NULL,
+    source    text NOT NULL DEFAULT 'excel' CHECK (source IN ('excel', 'app')),  -- where the schedule is made
+    pasted_at timestamptz,                          -- the last import
+    pasted_by uuid REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- The teams in the rotation, in the order of the first round.
@@ -208,6 +338,9 @@ CREATE UNIQUE INDEX oncall_days_person_idx ON oncall_days (user_id, day);
 only replaces the names on those rows, and the database itself guarantees one person per place and no one in two
 places on the same day. It costs five rows a day, about 1,800 a year.
 
+**Why initials are on the user.** They belong to the person, not to the schedule, and Keycloak doesn't know them. Signing
+in refreshes the name and email from Keycloak but leaves the initials alone.
+
 **Why the planned person is kept.** It shows which days differ from the plan, and lets the next plan continue the
 original order.
 
@@ -231,17 +364,25 @@ page reloads.
 | `GET /api/oncall/rotation` | Teams, member order, PIC4 and PIC5 | signed in |
 | `PUT /api/oncall/rotation` | Change them | admin |
 | `POST /api/oncall/plan?dry_run=` | Preview or save a plan for a period | admin |
+| `POST /api/oncall/import?dry_run=` | Check or save pasted turns: dates and one person per PIC; all or nothing | admin |
+| `PATCH /api/users/{id}/initial` | Set or clear a person's initials | admin |
 | `PATCH /api/oncall/days` | Change who is on call on one or more days; all or nothing | admin |
 
 The swap list is made on the server, because members may not see each other's tasks. It tells them which teammates
 could swap, but not why the others can't.
 
-**Notifications** use the existing bell:
+**The browser reads the pasted text** and matches the names; the server only receives dates and people. It checks them
+again with the same rules, and refuses the import if the schedule changed since the preview. While the
+schedule is made in Excel, the server refuses every other change to it.
+
+**Notifications** appear under the bell in LajurOps, like all others. The app sends no email or chat messages. When saving
+a plan or an import, a ticked box says how many people will be notified; the admin can untick it, for example while
+trying things out.
 
 | Type | Sent to | When |
 |------|---------|------|
 | `oncall_assigned` | Everyone in the plan | A plan is saved (one summary each, not one per turn) |
-| `oncall_changed` | Everyone whose days change | An admin saves a change |
+| `oncall_changed` | Everyone whose days change | An admin saves a change or an import |
 | `oncall_soon` | The person on call | The day before their turn |
 
 ## Changes to existing code
@@ -249,6 +390,7 @@ could swap, but not why the others can't.
 - **Permissions:** no new role. On-call editing uses the existing admin check.
 - **New page** `/oncall`: the route and menu in `web/src/App.tsx`, and the list of known pages in `web/embed.go`,
   which otherwise answers with status 404.
+- **Users:** the new field in `internal/store/users.go` and in the `User` type, and a column in `web/src/views/Users.tsx`.
 - **Calendars:** the on-call row goes into `TimeGrid.tsx`, `MonthGrid.tsx` and `AgendaList.tsx` in
   `web/src/components/calendar`, and the switch into `web/src/views/Calendar.tsx`. The warning while creating a task goes
   into `web/src/components/TaskModal.tsx`.
@@ -267,10 +409,11 @@ could swap, but not why the others can't.
 |------|--------------|
 | Someone joins a team | They are added to the list and take part from the next plan, starting at the next handover |
 | Someone is away for a long time | They are unticked in the plan dialog and keep their place in the list |
+| Two people would have the same initials | The second one is refused, with a message saying who has them |
 | Someone leaves | They are removed from the list and the order continues with the next person. If the account is deleted before a new plan is saved, their days show "Nobody assigned" |
 | PIC5 is away | An admin hands those days to someone else, who can't hold another place on the same day |
 | A team has exactly 7 or 14 members | With 3-day turns, each person would always be on call on the same weekdays. The plan dialog warns about this |
-| The plan runs out | The page shows the last planned day, and admins are warned beforehand (phase 3) |
+| The plan runs out | The page shows the last planned day, and admins are warned beforehand (phase 4) |
 
 Two limits to know about:
 
@@ -279,25 +422,32 @@ Two limits to know about:
 
 ## Build order
 
-1. **Schedule and clashes.** Tables, On-Call page with the Schedule and Clashes tabs, plan rotation, suggested swaps and
-   single-day changes, notifications, phone menu, demo data.
+1. **Show the schedule.** Initials for users, tables, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
+   menu, demo data. This is enough to use the app with the spreadsheet.
 2. **Calendars.** The on-call row and clash marks in all four calendar views, the warning while creating a task, and the
    Month tab with printing.
-3. **Extras.** People tab, reminder before a turn, warning when the plan is about to run out.
+3. **People tab** with days and weekend days per person, and a reminder before a turn.
+4. **Make the schedule in LajurOps.** The setting, plan rotation, suggested swaps with one click, single-day changes,
+   dragging turns, and a warning when the plan is about to run out. Only needed if the bureau wants to stop using Excel.
 
 Each phase can be released on its own.
 
 **Not included:** phone numbers, receiving alerts, calling or messaging people automatically (SMS, Slack, PagerDuty), an
-incident log, on-call pay, and calendar feeds for Google or Outlook.
+incident log, on-call pay, a live link to the spreadsheet, uploading .xlsx files, and calendar feeds for Google or Outlook.
 
 ## What has been tested
 
 - **Rotation:** the "each member is PIC1 exactly once per round" rule holds for all 1,728 combinations of three teams
   with one to twelve members. With 10 to 11 members per team, there are always 10 or 11 turns from one of a person's
   turns to the next.
-- **Suggested swaps:** all 769 that the mockup offers for the demo plan were applied one by one. None leaves either
-  person with a clash in the traded turns, two places on one day or a different number of days. Taking the first
+- **Fairness:** measured over 31, 62 and 124 turns with teams of 10, 11 and 10, against a version that balances weekends.
+- **Suggested swaps:** all 724 that the mockup offers for the demo plan were applied one by one. None leaves either
+  person with a clash in the traded turns, two places on one day, a different number of days, or a new gap of less than
+  7 free days. Taking the first
   suggestion for each of the 11 clashes solves all of them.
+- **Import:** tried in the mockup with a changed plan, new months, rows with mistakes, two date columns and nine ways of
+  writing dates. It has not been tried with the bureau's real spreadsheet.
+- **Initials:** the column was tried on a temporary database. It refuses duplicates, lowercase letters and other lengths.
 - **Tables:** created on a throwaway copy of the demo database and filled with the three-month plan, with a trade, a
   double booking (refused), deleting a workspace in the rotation (refused) and deleting a person. The clash rule finds
   the same number of turns there as in the mockup.
