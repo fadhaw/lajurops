@@ -299,14 +299,15 @@ func (d onCallData) mates(holder string, pic int, team *string) []string {
 
 // tooClose reports whether taking a span puts someone in two places on a day
 // or too close to another of their turns, once they gave some days away.
-// PIC4 is shared by few people, so there only days in a row are too close.
+// The minimum counts between two different places of PIC1 to PIC3. In the same
+// place, and with PIC4, only days in a row are too close.
 func (d onCallData) tooClose(held []OnCallDay, given []string, span SwapSpan) bool {
 	for _, x := range held {
 		if slices.Contains(given, x.Day) {
 			continue
 		}
 		gap := 1
-		if x.PIC < 4 && span.PIC < 4 {
+		if x.PIC < 4 && span.PIC < 4 && x.PIC != span.PIC {
 			gap = d.settings.rest()
 		} else if x.PIC == 5 {
 			gap = 0

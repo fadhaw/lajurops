@@ -10,7 +10,8 @@ import (
 
 // The tests' bureau: teams A, B and C with a1 to a4 and so on, d1 to d3 share
 // PIC4, and e is always PIC5. The turns start on Mon, Dec 7 2026 and last
-// three days; turn 1 has a1, b1, c1, d1 and e. Today is the 8th.
+// three days; turn 1 has a1, b1, c1, d1 and e. After four turns the teams move
+// on, so the a's go from PIC1 to PIC3. Today is the 8th.
 func testOnCall(turns int) onCallData {
 	d := onCallData{today: "2026-12-08", users: map[string]User{}, tasks: map[string][]importantTask{}}
 	d.loc, _ = time.LoadLocation("Asia/Jakarta")
@@ -34,7 +35,8 @@ func testOnCall(turns int) onCallData {
 	add("x") // in no list
 	for t := range turns {
 		n := t%4 + 1
-		d.put(addDays("2026-12-07", t*3), 3, fmt.Sprint("a", n), fmt.Sprint("b", n), fmt.Sprint("c", n), fmt.Sprint("d", t%3+1), "e")
+		team := func(k int) string { return fmt.Sprint([]string{"a", "b", "c"}[(k+t/4)%3], n) }
+		d.put(addDays("2026-12-07", t*3), 3, team(0), team(1), team(2), fmt.Sprint("d", t%3+1), "e")
 	}
 	return d
 }
@@ -201,15 +203,21 @@ func TestImportWarnings(t *testing.T) {
 			"|gap/0: 2 days between Tue, Dec 22 and Thu, Dec 24 are missing before this row."},
 		"gap of one day": {nil, []OnCallImportRow{importRowOf(1, "2026-12-19", "2026-12-21", "a1", "b1", "c1", "d1", ""), importRowOf(2, "2026-12-23", "2026-12-25", "a2", "b2", "c2", "d2", "")},
 			"|gap/0: Tue, Dec 22 is missing before this row."},
-		// a3 has 13 to 15 Dec in the schedule.
-		"short_rest against the schedule": {nil, []OnCallImportRow{importRowOf(1, "2026-12-22", "2026-12-24", "a3", "b1", "c1", "d2", "")},
-			"short_rest/1: A3X has only 6 free days after their turn until Tue, Dec 15."},
-		"seven free days are enough": {nil, []OnCallImportRow{importRowOf(1, "2026-12-23", "2026-12-25", "a3", "b1", "c1", "d2", "")}, ""},
-		"short_rest before a turn that stays": {nil, []OnCallImportRow{importRowOf(1, "2026-12-10", "2026-12-12", "a4", "b2", "c2", "d2", "")},
-			"short_rest/1: A4X has only 3 free days before their next turn on Wed, Dec 16."},
+		// a3 is PIC1 from 13 to 15 Dec in the schedule.
+		"short_rest in another place": {nil, []OnCallImportRow{importRowOf(1, "2026-12-22", "2026-12-24", "b1", "c1", "a3", "d2", "")},
+			"short_rest/3: A3X has only 6 free days after being PIC1 until Tue, Dec 15."},
+		"seven free days are enough": {nil, []OnCallImportRow{importRowOf(1, "2026-12-23", "2026-12-25", "b1", "c1", "a3", "d2", "")}, ""},
+		"short_rest before a turn that stays": {nil, []OnCallImportRow{importRowOf(1, "2026-12-10", "2026-12-12", "b2", "c2", "a4", "d2", "")},
+			"short_rest/3: A4X has only 3 free days before being PIC1 on Wed, Dec 16."},
+		"no minimum in the same place": {nil, []OnCallImportRow{importRowOf(1, "2026-12-19", "2026-12-21", "a4", "b3", "c2", "d2", "")}, ""},
+		// The spreadsheet starts a new row when one person changes.
+		"a turn over several rows": {nil, []OnCallImportRow{
+			importRowOf(1, "2026-12-27", "2026-12-28", "a1", "b1", "c1", "d1", ""), importRowOf(2, "2026-12-29", "2026-12-29", "a2", "b1", "c1", "d1", ""),
+			importRowOf(3, "2026-12-30", "2026-12-31", "a3", "b2", "c2", "d2", ""), importRowOf(4, "2027-01-01", "2027-01-01", "a4", "b2", "c3", "d2", ""),
+			importRowOf(5, "2027-01-02", "2027-01-02", "a1", "b3", "c4", "d3", ""), importRowOf(6, "2027-01-03", "2027-01-04", "a2", "b3", "c4", "d1", "")}, "|||||"},
 		"back-to-back turns, even without a minimum": {func(d *onCallData) { d.settings.MinRest = 0 },
-			[]OnCallImportRow{importRowOf(1, "2026-12-19", "2026-12-21", "a4", "b1", "c1", "d2", "")},
-			"short_rest/1: A4X has no free day after their turn until Fri, Dec 18."},
+			[]OnCallImportRow{importRowOf(1, "2026-12-19", "2026-12-21", "b1", "c1", "a4", "d2", "")},
+			"short_rest/3: A4X has no free day after being PIC1 until Fri, Dec 18."},
 		"PIC4 has no minimum": {nil, []OnCallImportRow{importRowOf(1, "2026-12-19", "2026-12-21", "a1", "b1", "c1", "d1", "")}, ""},
 	} {
 		d := testOnCall(4)
@@ -436,7 +444,7 @@ func checkSwap(t *testing.T, d onCallData, s OnCallSwap) {
 				continue
 			}
 			least := d.settings.MinRest
-			if moved.PIC == 4 {
+			if moved.PIC == 4 || moved.PIC == x.PIC {
 				least = 1
 			}
 			for _, day := range moved.Days {
@@ -483,21 +491,22 @@ func TestSwapRules(t *testing.T) {
 	expect("someone else's turn", show("a1", nil, "2026-12-10", 1), ErrNotYourTurn.Error())
 	expect("a member asks about an unknown turn", show("a1", nil, "2028-12-10", 1), ErrNotYourTurn.Error())
 	expect("an admin asks about an unknown turn", show("", nil, "2028-12-10", 1), ErrNotFound.Error())
-	// Only two days are left of today's turn.
+	// Only two days are left of today's turn. In the same place, a2's own turn may be close.
 	expect("turn in progress", show("a1", nil, "2026-12-07", 1),
-		"a3 takes 2026-12-08,2026-12-09 for 2026-12-25,2026-12-26; a4 takes 2026-12-08,2026-12-09 for 2027-01-10,2027-01-11")
+		"a2 takes 2026-12-08,2026-12-09 for 2026-12-10,2026-12-11; a3 takes 2026-12-08,2026-12-09 for 2026-12-25,2026-12-26; a4 takes 2026-12-08,2026-12-09 for 2027-01-10,2027-01-11")
 
-	// No whole turn fits: a3 is busy, a4 has nothing to give back.
+	// No whole turn fits: a3 is busy, a4 has nothing to give back. a1 was on
+	// call until the 9th, but in the same place.
 	d.work("a3", "Drill", "2026-12-12 09:00", "2026-12-12 10:00")
 	d.days = slices.DeleteFunc(d.days, func(x OnCallDay) bool { return str(x.UserID) == "a4" })
-	expect("only the clashing day", show("", nil, "2026-12-10", 1), "a3 takes 2026-12-11 for nothing; a4 takes 2026-12-11 for nothing")
+	expect("only the clashing day", show("", nil, "2026-12-10", 1), "a1 takes 2026-12-11 for nothing; a3 takes 2026-12-11 for nothing; a4 takes 2026-12-11 for nothing")
 	expect("hidden work isn't revealed", show("a2", []string{"ws-b"}, "2026-12-10", 1), "")
 	d.settings.Teams[0].Members[3].Active = false
-	expect("skipped members", show("", nil, "2026-12-10", 1), "a3 takes 2026-12-11 for nothing")
+	expect("skipped members", show("", nil, "2026-12-10", 1), "a1 takes 2026-12-11 for nothing; a3 takes 2026-12-11 for nothing")
 	u := d.users["a3"]
 	u.Active = false
 	d.users["a3"] = u
-	expect("disabled accounts", show("", nil, "2026-12-10", 1), "")
+	expect("disabled accounts", show("", nil, "2026-12-10", 1), "a1 takes 2026-12-11 for nothing")
 	expect("no clash, no one to trade with", show("", nil, "2026-12-25", 1), "")
 }
 

@@ -209,9 +209,9 @@ function SettingsForm({ start }: { start: Settings }) {
           <Card title="Turns and rest">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block text-sm">
-                <span className="mb-1 block">Fewest free days between two turns</span>
+                <span className="mb-1 block">Fewest free days before someone changes place</span>
                 <input type="number" min={0} max={30} className={clsx(inputCls, 'max-w-20')} value={d.min_rest} onChange={(e) => up({ min_rest: e.target.value })} />
-                <span className="mt-1 block text-xs text-slate-500">Below this, the app warns. It doesn’t apply to PIC4.</span>
+                <span className="mt-1 block text-xs text-slate-500">For example from PIC1 to PIC3. Below this, the app warns. It doesn’t apply to PIC4.</span>
               </label>
               <div className="text-sm">
                 <label className="block max-w-xs">

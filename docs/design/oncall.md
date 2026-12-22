@@ -25,7 +25,7 @@ therefore has no alerts, no "who do I call now" screen and no phone numbers.
 | Teams of different sizes | While a team is PIC1, each of its members is PIC1 exactly once. The round is as long as that team has members |
 | Where is the schedule made? | In Excel, and pasted into the app. A setting also allows making it in the app itself |
 | How are people shown? | By their initials: three capital letters, a new field on each user |
-| How long must the rest between two turns be? | Not equal for everyone, only never too close: the app warns below 7 free days |
+| How long must the rest between two turns be? | It only matters when someone changes place, for example from PIC1 to PIC3: the app warns below 7 free days. In the same place there is no minimum |
 | Who is PIC4? | Three admins take turns. They don't take PIC1 to PIC3 turns, so they are not counted in the 10 to 11 members |
 
 ## How the rotation works
@@ -94,11 +94,13 @@ weekend days.
 of all turns do. A version that picks whoever had the fewest weekends so far was tested too. It was no more even, and
 people got shorter rests and up to 4 weekend turns in a row. The simple list is therefore kept.
 
-**Rest between turns.** A bigger team rests longer, and that is fine. What matters is that nobody is on call twice within a
-short time. The app warns when a member has **fewer than 7 free days** between two turns, or more than one turn in a row.
-Admins can change the number under Settings. It is a warning, not a ban: in a very small team it can't be avoided. The
-check runs on every import and decides which swaps are suggested. It doesn't apply to PIC4, where three people always
-have 6 free days between turns.
+**Rest between turns.** A bigger team rests longer, and that is fine. What matters is the moment a team moves on to its
+next place: someone who was among the last on PIC1 shouldn't start on PIC3 right after. The app warns when a member has
+**fewer than 7 free days** between days in two different places of PIC1 to PIC3. Days in the same place are never too
+close. The spreadsheet starts a new row whenever one person changes, so one turn can be several rows, and people trade
+days within a round. Admins can change the number under Settings. It is a warning, not a ban: in a very small team it can't be avoided. The
+check runs on every import and decides which swaps are suggested; in the same place, those only avoid days directly after each
+other. It doesn't apply to PIC4, where three people always have 6 free days between turns.
 
 With teams of 10 and 11 the list itself gives 27 and 30 free days, so the warning mostly catches swaps and slips in the
 spreadsheet.
@@ -169,7 +171,7 @@ applies until it is saved.
 | Setting | What it does |
 |---------|--------------|
 | **Where the schedule is made** | In Excel (the default) or in LajurOps, see above |
-| **Fewest free days between two turns** | Below this, the app warns. Starts at 7 |
+| **Fewest free days before someone changes place** | For example from PIC1 to PIC3. Below this, the app warns. Starts at 7 |
 | **Days per turn** | Only for planning in LajurOps, starts at 3. In Excel, the dates of each row decide |
 | **Time zone** | Whose midnight is the handover |
 | **Teams** | The members of each of the three teams. Each team is a workspace, chosen when on-call is first set up |
@@ -221,7 +223,7 @@ the app without typing it again. Only admins see the button.
 | The same day in two rows | Days changed by hand that would be overwritten |
 | One person in two places on the same day | Two people from one team, or someone outside the PIC4 group in PIC4 |
 | A name that isn't matched to a person | Days between two rows that nobody is planned for |
-| | Too few free days between two turns of the same person |
+| | Too few free days before the same person comes back in another place of PIC1 to PIC3 |
 
 **How it fits the rest**
 
@@ -256,7 +258,7 @@ teammates, and puts a swap first when:
 
 - the teammate has no important work on the days they would take over,
 - the first person has no important work on the days they would take back,
-- neither of them gets a turn too close to another one, and
+- neither of them gets a turn too close to another one (see "Rest between turns"), and
 - the two turns are as close together as possible.
 
 Both people take over the same number of days, so these trades are equal. Solving a clash is one click and **Save**. If
@@ -328,7 +330,7 @@ CREATE TABLE oncall_settings (
     only_row  boolean PRIMARY KEY DEFAULT true CHECK (only_row),
     tz        text NOT NULL,                        -- whose midnight, e.g. Asia/Jakarta
     turn_days integer NOT NULL DEFAULT 3 CHECK (turn_days BETWEEN 1 AND 14),
-    min_rest  integer NOT NULL DEFAULT 7 CHECK (min_rest BETWEEN 0 AND 30),  -- free days between turns before a warning
+    min_rest  integer NOT NULL DEFAULT 7 CHECK (min_rest BETWEEN 0 AND 30),  -- free days before another place, below it a warning
     pic5_id   uuid REFERENCES users(id) ON DELETE SET NULL,
     source    text NOT NULL DEFAULT 'excel' CHECK (source IN ('excel', 'app')),  -- where the schedule is made
     pasted_at timestamptz,                          -- the last import

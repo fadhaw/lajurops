@@ -579,8 +579,10 @@ func warnGaps(rows []*importRow, next map[place]OnCallDay) {
 	}
 }
 
-// warnRest finds people with too few free days between two of their PIC1 to
-// PIC3 turns. The later turn's row gets the warning, or the earlier one's when
+// warnRest finds people who come back in another of PIC1 to PIC3 after too few
+// free days, as when their team moves on to the next place. Days in the same
+// place are never too close: a new row starts when anyone in it changes, so one
+// turn can be several rows. The later turn's row gets the warning, or the earlier one's when
 // the later turn isn't pasted.
 func (d onCallData) warnRest(rows []*importRow, next map[place]OnCallDay) {
 	held := map[string][]string{} // everyone's days
@@ -597,22 +599,21 @@ func (d onCallData) warnRest(rows []*importRow, next map[place]OnCallDay) {
 			}
 		}
 	}
-	turn := func(p, day string) (start string, pic int) {
+	picOf := func(p, day string) int {
 		for pic := 1; pic < 4; pic++ {
-			if x := next[place{day, pic}]; str(x.UserID) == p {
-				return x.TurnStart, pic
+			if str(next[place{day, pic}].UserID) == p {
+				return pic
 			}
 		}
-		return "", 0
+		return 0
 	}
 	for _, p := range slices.Sorted(maps.Keys(held)) {
 		days := slices.Sorted(slices.Values(held[p]))
 		for i := 1; i < len(days); i++ {
 			before, after := days[i-1], days[i]
-			startA, picA := turn(p, before)
-			startB, picB := turn(p, after)
+			picA, picB := picOf(p, before), picOf(p, after)
 			free := daysFrom(before, after) - 1
-			if startA == startB || free >= d.settings.rest() {
+			if picA == picB || free >= d.settings.rest() {
 				continue
 			}
 			some := fmt.Sprintf("only %d free days", free)
@@ -622,9 +623,9 @@ func (d onCallData) warnRest(rows []*importRow, next map[place]OnCallDay) {
 				some = "only 1 free day"
 			}
 			if r := rowOn[after]; r != nil {
-				r.warn("short_rest", picB, fmt.Sprintf("%s has %s after their turn until %s.", d.shortName(p), some, showDay(before)))
+				r.warn("short_rest", picB, fmt.Sprintf("%s has %s after being PIC%d until %s.", d.shortName(p), some, picA, showDay(before)))
 			} else if r := rowOn[before]; r != nil {
-				r.warn("short_rest", picA, fmt.Sprintf("%s has %s before their next turn on %s.", d.shortName(p), some, showDay(after)))
+				r.warn("short_rest", picA, fmt.Sprintf("%s has %s before being PIC%d on %s.", d.shortName(p), some, picB, showDay(after)))
 			}
 		}
 	}

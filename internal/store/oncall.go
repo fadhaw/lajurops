@@ -95,8 +95,9 @@ func (st OnCallSettings) teamOf(userID string) *string {
 	return nil
 }
 
-// rest is the fewest free days between two turns; turns directly after each
-// other are always too close.
+// rest is the fewest free days before someone comes back in another of PIC1 to
+// PIC3; directly after each other is always too close. In the same place there
+// is no minimum.
 func (st OnCallSettings) rest() int { return max(st.MinRest, 1) }
 
 func hasMember(list []OnCallMember, userID string) bool {
