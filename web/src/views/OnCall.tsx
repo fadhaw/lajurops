@@ -2,9 +2,11 @@ import { useState } from 'react'
 import clsx from 'clsx'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ClipboardPaste, Settings } from 'lucide-react'
+import { Failed } from '../components/oncall/bits'
 import { ClashList } from '../components/oncall/ClashList'
 import { PasteDialog } from '../components/oncall/PasteDialog'
 import { MonthTab } from '../components/oncall/MonthTab'
+import { PeopleTab } from '../components/oncall/PeopleTab'
 import { nextTurns } from '../components/oncall/schedule'
 import { ScheduleTable } from '../components/oncall/ScheduleTable'
 import { Page } from '../components/Page'
@@ -14,13 +16,13 @@ import { useOnCallClashes, useOnCallSchedule, type OnCallSchedule } from '../lib
 import { useMe, useUsers } from '../lib/queries'
 import type { User } from '../lib/types'
 
-const TABS = { schedule: 'Schedule', month: 'Month', clashes: 'Clashes' }
+const TABS = { schedule: 'Schedule', month: 'Month', clashes: 'Clashes', people: 'People' }
 type Tab = keyof typeof TABS
 
 export default function OnCall() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab')
-  const tab: Tab = asked === 'month' || asked === 'clashes' ? asked : 'schedule'
+  const tab: Tab = asked === 'month' || asked === 'clashes' || asked === 'people' ? asked : 'schedule'
   const [pasting, setPasting] = useState(false)
   const me = useMe()
   const users = useUsers()
@@ -76,6 +78,8 @@ export default function OnCall() {
         {clashError && <div className="mb-3">{clashError}</div>}
         {tab === 'month' ? (
           <MonthTab schedule={s} clashes={clashes.data ?? []} person={params.get('person') ?? ''} month={params.get('month') ?? ''} onPerson={setPerson} onMonth={(m) => setParam('month', m)} />
+        ) : tab === 'people' ? (
+          <PeopleTab schedule={s} clashes={clashes.data ?? []} team={params.get('team') ?? ''} from={params.get('from') ?? ''} onTeam={(t) => setParam('team', t)} onFrom={(d) => setParam('from', d)} />
         ) : (
           <ScheduleTable schedule={s} clashes={clashes.data ?? []} ready={!clashes.isPending} person={params.get('person') ?? ''} focus={params.get('turn') ?? ''} onPerson={setPerson} />
         )}
@@ -157,14 +161,3 @@ const PasteButton = ({ onClick }: { onClick: () => void }) => (
 )
 
 const Loading = () => <p className="text-sm text-slate-400">Loading…</p>
-
-function Failed({ what, error, onRetry }: { what: string; error: Error | null; onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-      <span className="min-w-0 flex-1">
-        Couldn’t load {what}. {error?.message}
-      </span>
-      <Button onClick={onRetry}>Try again</Button>
-    </div>
-  )
-}

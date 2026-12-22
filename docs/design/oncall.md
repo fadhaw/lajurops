@@ -1,6 +1,6 @@
 # On-call schedule: system design
 
-**Status:** steps 1 and 2 of the [build order](#build-order) are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
+**Status:** steps 1 and 2 of the [build order](#build-order) and the People tab of step 3 are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
 a browser; "View as" at the top right switches between an admin and a member).
 
 The whole bureau shares **one** on-call line of five people, called in order from PIC1 to PIC5. LajurOps is where the
@@ -156,7 +156,7 @@ tells each person when their next two turns are.
 | **Schedule** | The spreadsheet, with the same rows: one per turn, or several if someone changes during it. One column per PIC. Only the current round is open; the others fold up to one line each. A person filter shows just one member's turns |
 | **Month** | The same turns on a month calendar, with your own outlined. A click on a day shows who is on call. Prints on one A4 page, with full names and without clashes or anything about the reader |
 | **Clashes** | A to-do list of turns that fall on important work, each with swaps that solve it. The number on the tab shows how many are left |
-| **People** | One team at a time, one line per member, with turns and important work on the same time axis. Admins can drag a turn to a teammate |
+| **People** | One team at a time, or the PIC4 group, one line per member, with five weeks of turns and important work on the same time axis. At the end of each line: the person's days and weekend days as PIC1 to PIC4 in the whole plan. Members see only their own work. People who are in no list but have turns get a group of their own. When the schedule is made in LajurOps, admins can drag a turn to a teammate |
 
 **Planning** (only if the schedule is made in LajurOps) is a dialog for admins: tick who takes part, put each team in order, choose the first day and the number of
 rounds. Before saving, it shows the dates of each round, how many days and weekend days each member gets, how many clashes there are with
@@ -464,7 +464,7 @@ Two limits to know about:
    menu, demo data. This is enough to use the app with the spreadsheet.
 2. **Calendars** (built). The on-call row and clash marks in all four calendar views, the warning in the task form, and
    the Month tab with printing.
-3. **People tab** with days and weekend days per person, and a reminder before a turn.
+3. **People tab** with days and weekend days per person (built), and a reminder before a turn.
 4. **Make the schedule in LajurOps.** This choice on the settings page, plan rotation, suggested swaps with one click, single-day changes,
    dragging turns, and a warning when the plan is about to run out. Only needed if the bureau wants to stop using Excel.
 

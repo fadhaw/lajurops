@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { shortName, type OnCallSchedule, type Pic } from '../../lib/oncall'
 import { useUsers } from '../../lib/queries'
-import { userName } from '../ui'
+import { Button, userName } from '../ui'
 
 /** Colours of the three teams, by their order in the settings; the last one is for no team. */
 export const TEAM_CLS = [
@@ -22,6 +22,18 @@ export function PicChip({ pic, teams, team }: { pic: Pic; teams: OnCallSchedule[
       <span className="sr-only">PIC</span>
       {pic}
     </span>
+  )
+}
+
+/** Says that something didn't load, with a button to try again. */
+export function Failed({ what, error, onRetry }: { what: string; error: Error | null; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <span className="min-w-0 flex-1">
+        Couldn’t load {what}. {error?.message}
+      </span>
+      <Button onClick={onRetry}>Try again</Button>
+    </div>
   )
 }
 
