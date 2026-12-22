@@ -17,6 +17,7 @@ import { rememberTask } from '../lib/recent'
 import { EnvBadge, EnvironmentListEditor, EnvironmentPicker, ProjectEnvironments } from './Environments'
 import { SearchSelect } from './SearchSelect'
 import { MultiUserPicker } from './UserPicker'
+import { OnCallNote } from './oncall/OnCallNote'
 import { AvatarStack, Button, Field, inputCls, PriorityIcon, StatusPill, TypeBadge, userName } from './ui'
 
 type Entry = { key: number; mode: 'edit'; id: string } | { key: number; mode: 'create'; defaults: TaskCreate }
@@ -550,6 +551,10 @@ Copies keep owners, dates and estimates, and start as To Do.`)) return
           <Field label={f.type === 'project' ? 'Owners' : 'Assignees'}>
             <MultiUserPicker value={f.assignee_ids} onChange={(ids) => up('assignee_ids', ids)} />
           </Field>
+          {/* The same rule as a clash in internal/store/oncall_clashes.go. */}
+          {f.type === 'hourly' && (f.priority === 'high' || f.priority === 'urgent') && !isClosed(f.status) && !readOnly && startIso && durationMin >= 0 && (
+            <OnCallNote taskId={task?.id} assignees={f.assignee_ids} start={startIso} end={endIso ?? startIso} onChange={(ids) => up('assignee_ids', ids)} />
+          )}
           {f.type === 'project' ? (
             <Field label="Timeline">
               <DateRangeField start={f.start} end={f.end} onChange={(start, end) => setF((s) => ({ ...s, start, end }))} placeholder="Not scheduled" />

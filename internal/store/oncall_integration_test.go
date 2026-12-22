@@ -431,6 +431,40 @@ func TestOnCallClashesFromTasks(t *testing.T) {
 		t.Errorf("a3 sees work in a workspace they can't open: %s", got)
 	}
 
+	// Who could do a1's task on the 8th instead: a2 to a4 are not on call then.
+	free := func(start, end, taskID string) []string {
+		t.Helper()
+		list, err := b.st.OnCallFree(ctx, b.now, b.id["a1"], *at(start), *at(end), taskID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	everyone := free("2026-12-08 13:00", "2026-12-08 14:00", "")
+	if !slices.Contains(everyone, b.id["a2"]) || !slices.Contains(everyone, b.id["a3"]) || slices.Contains(everyone, b.id["a1"]) || slices.Contains(everyone, b.id["b2"]) {
+		t.Errorf("free teammates = %v", everyone)
+	}
+	in := TaskInput{WorkspaceID: b.teams[1].ID, Title: "busy", Type: "hourly", Priority: "low", StartAt: at("2026-12-08 13:30"), EndAt: at("2026-12-08 15:00"), AssigneeIDs: []string{b.id["a2"]}}
+	made, err := b.st.CreateTask(ctx, in, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		start, end, task string
+		want             bool
+	}{
+		{"2026-12-08 13:00", "2026-12-08 14:00", "", false},
+		{"2026-12-08 13:00", "2026-12-08 13:30", "", true}, // ends when the other starts
+		{"2026-12-08 13:00", "2026-12-08 14:00", made.ID, true},
+	} {
+		if got := slices.Contains(free(c.start, c.end, c.task), b.id["a2"]); got != c.want {
+			t.Errorf("a2 free from %s to %s without %q = %v", c.start, c.end, c.task, got)
+		}
+	}
+	if _, err := b.st.OnCallFree(ctx, b.now, b.id["a1"], *at("2026-12-08 14:00"), *at("2026-12-08 13:00"), ""); err == nil {
+		t.Error("an end before the start is accepted")
+	}
+
 	// The import warns about the same work.
 	pre, err := b.st.ImportOnCall(ctx, b.now, "", OnCallImport{Rows: []OnCallImportRow{b.row(1, "2026-12-13", "2026-12-15", "", "b3", "", "", "")}}, true)
 	if err != nil || !strings.Contains(issues(pre.Rows[0].Warnings), "clash/2: B3 has past midnight on Sat, Dec 12, 23:00") {

@@ -178,6 +178,10 @@ export const useOnCallClashes = (enabled = true) => useQuery({ queryKey: [...key
 export const useOnCallSwaps = (turnStart: string, pic: Pic, userId: string, enabled = true) =>
   useQuery({ queryKey: [...key, 'swaps', turnStart, pic, userId], queryFn: () => api<OnCallSwap[]>('/oncall/swaps', { query: { turn: turnStart, pic, user: userId } }), enabled })
 
+/** Teammates who could do a task instead of someone who is on call then, best first. */
+export const useOnCallFree = (userId: string, start: string, end: string, taskId?: string) =>
+  useQuery({ queryKey: [...key, 'free', userId, start, end, taskId], queryFn: () => api<string[]>('/oncall/free', { query: { user: userId, start, end, task: taskId } }) })
+
 export const useOnCallSettings = () => useQuery({ queryKey: [...key, 'settings'], queryFn: () => api<OnCallSettings>('/oncall/settings') })
 
 export function useSaveOnCallSettings() {
@@ -223,6 +227,9 @@ export function useSetInitial() {
 /** The day a moment falls on in a time zone. */
 const dayIn = (ms: number, tz: string) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: tz })
 
+/** The first and last day a task touches; ending at midnight doesn't touch the next day. */
+export const taskDays = (start: string, end: string, tz: string) => [dayIn(Date.parse(start), tz), dayIn(Math.max(Date.parse(end) - 1, Date.parse(start)), tz)]
+
 export const placeKey = (day: string, pic: Pic) => `${day}/${pic}`
 
 /** The important work of whoever has a place, on each day it falls on: see placeKey. */
@@ -230,8 +237,7 @@ export function workByPlace(clashes: OnCallClash[], tz: string): Map<string, Cla
   const out = new Map<string, ClashTask[]>()
   for (const c of clashes) {
     for (const t of c.tasks) {
-      const first = dayIn(Date.parse(t.start_at), tz)
-      const last = dayIn(Math.max(Date.parse(t.end_at) - 1, Date.parse(t.start_at)), tz) // ending at midnight doesn't touch the next day
+      const [first, last] = taskDays(t.start_at, t.end_at, tz)
       for (const day of c.days) if (day >= first && day <= last) out.set(placeKey(day, c.pic), [...(out.get(placeKey(day, c.pic)) ?? []), t])
     }
   }

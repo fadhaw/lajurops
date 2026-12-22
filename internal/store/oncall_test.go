@@ -552,6 +552,32 @@ func TestTurnOverSeveralRows(t *testing.T) {
 	}
 }
 
+func TestFree(t *testing.T) {
+	d := testOnCall(4) // a1 to a4 are PIC1 from the 7th, 10th, 13th and 16th
+	d.put("2026-12-25", 1, "", "", "", "d2", "")
+	for name, c := range map[string]struct {
+		user, first, last string
+		busy              []string
+		want              string
+	}{
+		"furthest from their turn first": {"a2", "2026-12-10", "2026-12-10", nil, "a4 a3 a1"},
+		"busy people are left out":       {"a2", "2026-12-10", "2026-12-10", []string{"a4", "b1"}, "a3 a1"},
+		"past midnight, into a3's turn":  {"a2", "2026-12-12", "2026-12-13", nil, "a1 a4"},
+		"not on call":                    {"a2", "2026-12-13", "2026-12-13", nil, ""},
+		"PIC4 asks PIC4":                 {"d2", "2026-12-25", "2026-12-25", nil, "d3 d1"},
+		"PIC5 is always on call":         {"e", "2026-12-10", "2026-12-10", nil, ""},
+		"unknown":                        {"nobody", "2026-12-10", "2026-12-10", nil, ""},
+	} {
+		if got := strings.Join(findFree(d, c.user, c.first, c.last, c.busy), " "); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+	d.settings.Teams[0].Members[3].Active = false
+	if got := findFree(d, "a2", "2026-12-10", "2026-12-10", nil); slices.Contains(got, "a4") {
+		t.Errorf("an inactive member is offered: %v", got)
+	}
+}
+
 func TestSwapsOfSharedTurn(t *testing.T) {
 	d := testOnCall(0)
 	d.put("2026-12-10", 3, "a1", "b1", "c1", "d1", "e")

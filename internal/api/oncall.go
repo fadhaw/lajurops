@@ -103,6 +103,20 @@ func (a *API) onCallSwaps(w http.ResponseWriter, r *http.Request) {
 	respond(w, out, err)
 }
 
+// onCallFree lists the teammates of ?user=<id> who could do a task from ?start=
+// to ?end= instead, for the task form. ?task=<id> is that task, if it exists.
+func (a *API) onCallFree(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	start, err1 := time.Parse(time.RFC3339, q.Get("start"))
+	end, err2 := time.Parse(time.RFC3339, q.Get("end"))
+	if err1 != nil || err2 != nil {
+		respond(w, nil, store.InvalidError{Msg: "start and end must be times"})
+		return
+	}
+	out, err := a.store.OnCallFree(r.Context(), time.Now(), q.Get("user"), start, end, q.Get("task"))
+	respond(w, out, err)
+}
+
 func (a *API) onCallSettings(w http.ResponseWriter, r *http.Request) {
 	st, err := a.store.OnCallSettings(r.Context(), auth.From(r.Context()).IsAdmin)
 	respond(w, st, err)

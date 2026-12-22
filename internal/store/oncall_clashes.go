@@ -3,8 +3,11 @@ package store
 import (
 	"cmp"
 	"context"
+	"math"
 	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // ClashTask is important work that falls on someone's on-call day.
@@ -285,6 +288,68 @@ func findSwaps(d onCallData, userID string, visible []string, turn string, pic i
 		}
 	}
 	return out, nil
+}
+
+// OnCallFree lists who could do a task instead of someone who is on call then:
+// teammates who are not on call on its days and have no other hourly task at
+// that time. Who is furthest from their own turn comes first. It is empty if
+// the person isn't on call, or only as PIC5. Like the swaps, it leaves people
+// out without saying why.
+func (s *Store) OnCallFree(ctx context.Context, now time.Time, userID string, start, end time.Time, taskID string) ([]string, error) {
+	if end.Before(start) {
+		return nil, invalid("The end must be after the start")
+	}
+	d, err := loadOnCall(ctx, s.db, now)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query(ctx, `
+		SELECT DISTINCT a.user_id::text
+		FROM tasks t JOIN task_assignees a ON a.task_id = t.id
+		WHERE t.type = 'hourly' AND t.status NOT IN ('done', 'canceled') AND t.id::text <> $3
+		  AND t.start_at < $2 AND t.end_at > $1`, start, end, taskID)
+	if err != nil {
+		return nil, err
+	}
+	busy, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	first, last := taskDays(start, end, d.loc)
+	return findFree(d, userID, first, last, busy), nil
+}
+
+func findFree(d onCallData, userID, first, last string, busy []string) []string {
+	var duty *OnCallDay
+	away := map[string]int{} // days between the task and someone's nearest day on call
+	for _, x := range d.days {
+		if x.UserID == nil {
+			continue
+		}
+		n := max(daysFrom(last, x.Day), daysFrom(x.Day, first), 0)
+		if have, ok := away[*x.UserID]; !ok || n < have {
+			away[*x.UserID] = n
+		}
+		if n == 0 && *x.UserID == userID && x.PIC < 5 && duty == nil {
+			duty = &x
+		}
+	}
+	out := []string{}
+	if duty == nil {
+		return out
+	}
+	for _, p := range d.mates(userID, duty.PIC, duty.WorkspaceID) {
+		if n, ok := away[p]; !ok {
+			away[p] = math.MaxInt // never on call
+		} else if n == 0 {
+			continue
+		}
+		if !slices.Contains(busy, p) {
+			out = append(out, p)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b string) int { return cmp.Compare(away[b], away[a]) })
+	return out
 }
 
 // mainHolder picks whose days to trade when a turn is split: a person with a

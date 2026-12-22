@@ -138,6 +138,7 @@ func (a *API) routes(r chi.Router) {
 	r.Get("/oncall/days", a.onCallDays)
 	r.Get("/oncall/clashes", a.onCallClashes)
 	r.Get("/oncall/swaps", a.onCallSwaps)
+	r.Get("/oncall/free", a.onCallFree)
 	r.Get("/oncall/settings", a.onCallSettings)
 	r.Put("/oncall/settings", a.saveOnCallSettings)
 	r.Post("/oncall/import", a.importOnCall)

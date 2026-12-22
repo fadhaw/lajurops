@@ -184,6 +184,14 @@ func TestOnCallAccess(t *testing.T) {
 		t.Errorf("swaps tell about hidden work: %s", got)
 	}
 
+	// Free teammates, for the task form: members may ask about anyone they assign.
+	free := "/oncall/free?user=" + m1.ID + "&start=" + day(5)
+	has("free teammates", call(other, "GET", free+"T09:00:00Z&end="+day(5)+"T10:00:00Z", nil, 200), m2.ID)
+	if got := call(m1, "GET", free+"T09:00:00Z&end="+day(6)+"T09:30:00Z", nil, 200); got != "[]" {
+		t.Errorf("m2 is busy on the second day, but free = %s", got)
+	}
+	call(m1, "GET", free+"&end=", nil, 400)
+
 	// Initials.
 	path := "/users/" + m1.ID + "/initial"
 	code := "Z" + string(rune('A'+time.Now().UnixNano()/1000%26)) + string(rune('A'+time.Now().UnixNano()/26000%26))
