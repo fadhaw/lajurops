@@ -1,6 +1,6 @@
 # On-call schedule: system design
 
-**Status:** steps 1 and 2 of the [build order](#build-order) and the People tab of step 3 are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
+**Status:** steps 1 to 3 of the [build order](#build-order) are built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
 a browser; "View as" at the top right switches between an admin and a member).
 
 The whole bureau shares **one** on-call line of five people, called in order from PIC1 to PIC5. LajurOps is where the
@@ -421,7 +421,7 @@ trying things out.
 |------|---------|------|
 | `oncall_assigned` | Everyone in the plan | A plan is saved (one summary each, not one per turn) |
 | `oncall_changed` | Everyone whose days change | An admin saves a change or an import |
-| `oncall_soon` | The person on call | The day before their turn |
+| `oncall_soon` | The person on call | The day before their turn, from 09:00 in the bureau's time zone. Once for each turn, also if it is several rows of the spreadsheet |
 
 ## Changes to existing code
 
@@ -464,7 +464,7 @@ Two limits to know about:
    menu, demo data. This is enough to use the app with the spreadsheet.
 2. **Calendars** (built). The on-call row and clash marks in all four calendar views, the warning in the task form, and
    the Month tab with printing.
-3. **People tab** with days and weekend days per person (built), and a reminder before a turn.
+3. **People tab** with days and weekend days per person and a reminder before a turn (built).
 4. **Make the schedule in LajurOps.** This choice on the settings page, plan rotation, suggested swaps with one click, single-day changes,
    dragging turns, and a warning when the plan is about to run out. Only needed if the bureau wants to stop using Excel.
 

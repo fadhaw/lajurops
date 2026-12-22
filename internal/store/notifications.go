@@ -26,6 +26,7 @@ const (
 	NotifyCommitmentOverdue  = "commitment_overdue"  // Monday: committed tasks are overdue
 	NotifyProjectReady       = "project_ready"       // all tasks of your project are done
 	NotifyOnCallChanged      = "oncall_changed"      // an import changed your on-call days
+	NotifyOnCallSoon         = "oncall_soon"         // your on-call turn starts tomorrow
 	// NotifyChanges is a grouped row: several rescheduled/comment events.
 	NotifyChanges = "changes"
 )
@@ -33,7 +34,7 @@ const (
 // NotificationTypes are the types a person can switch off.
 var NotificationTypes = set(NotifyAssigned, NotifyUnassigned, NotifyRescheduled, NotifyComment, NotifyMention,
 	NotifyUnblocked, NotifyHourlySoon, NotifyStepSoon, NotifyStepTaskDue, NotifyCommitmentUnshared,
-	NotifyCommitmentOverdue, NotifyProjectReady, NotifyOnCallChanged)
+	NotifyCommitmentOverdue, NotifyProjectReady, NotifyOnCallChanged, NotifyOnCallSoon)
 
 // groupWindow: events by the same person on the same task this close
 // together (and still unread) are merged into one notification.

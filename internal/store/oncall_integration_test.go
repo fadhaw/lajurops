@@ -538,3 +538,88 @@ func TestOnCallSettingsSave(t *testing.T) {
 		t.Errorf("the workspace is gone: %v", err)
 	}
 }
+
+// Everyone gets one reminder for each turn, on the day before it from 09:00
+// in the bureau's zone, whatever their own zone is.
+func TestOnCallSoonReminder(t *testing.T) {
+	b := newOnCallBureau(t)
+	b.configure()
+	ctx := context.Background()
+	b.paste(false,
+		b.row(1, "2026-12-08", "2026-12-10", "a1", "b1", "c1", "d1", ""),
+		// a2 and d2 stay for the next row too, so that is one turn; b2's last day is c2's.
+		b.row(2, "2026-12-11", "2026-12-12", "a2", "b2", "c2", "d2", ""),
+		b.row(3, "2026-12-13", "2026-12-14", "a2", "c2", "b2", "d2", ""),
+		b.row(4, "2026-12-15", "2026-12-16", "a3", "b3", "c3", "d3", ""))
+	// b3 doesn't want it, a3's account is switched off, and a2 lives elsewhere.
+	if err := b.st.SaveNotificationSettings(ctx, b.id["b3"], NotificationSettings{Disabled: []string{NotifyOnCallSoon}, HourlyLead: 15, StepLead: 10}); err != nil {
+		t.Fatal(err)
+	}
+	b.st.RememberTimeZone(ctx, b.id["a2"], "America/New_York")
+	if _, err := b.pool.Exec(ctx, `UPDATE users SET active = false WHERE id = $1`, b.id["a3"]); err != nil {
+		t.Fatal(err)
+	}
+
+	got := func() string {
+		t.Helper()
+		var out []string
+		for _, name := range strings.Fields("a1 a2 a3 b1 b2 b3 c1 c2 c3 d1 d2 d3 e") {
+			for _, n := range slices.Backward(b.inbox(name)) {
+				if n.Type != NotifyOnCallSoon {
+					continue
+				}
+				var d struct {
+					Start, End, Row string
+					PIC             int
+				}
+				if err := json.Unmarshal(n.Data, &d); err != nil {
+					t.Fatal(err)
+				}
+				if d.Row != d.Start {
+					t.Errorf("%s: the turn of %s starts in row %s", name, d.Start, d.Row)
+				}
+				out = append(out, fmt.Sprintf("%s %d %s-%s", name, d.PIC, d.Start[8:], d.End[8:]))
+			}
+		}
+		return strings.Join(out, ", ")
+	}
+	jakarta := time.FixedZone("WIB", 7*3600)
+	r := b.st.NewReminders()
+	first := "a1 1 08-10, b1 2 08-10, c1 3 08-10, d1 4 08-10, e 5 08-16"
+	second := "a1 1 08-10, a2 1 11-14, b1 2 08-10, b2 2 11-12, c1 3 08-10, c2 3 11-12, d1 4 08-10, d2 4 11-14, e 5 08-16"
+	third := "a1 1 08-10, a2 1 11-14, b1 2 08-10, b2 2 11-12, b2 3 13-14, c1 3 08-10, c2 3 11-12, c2 2 13-14, d1 4 08-10, d2 4 11-14, e 5 08-16"
+	for _, c := range []struct {
+		day, hour, minute int
+		want              string
+	}{
+		{7, 8, 59, ""},
+		{7, 9, 0, first},
+		{7, 9, 1, first}, // not twice
+		{7, 23, 59, first},
+		{8, 12, 0, first}, // in the middle of a turn
+		{10, 8, 59, first},
+		{10, 15, 0, second}, // late, after a restart
+		{11, 12, 0, second},
+		{12, 9, 0, third}, // only those who change places
+		{13, 12, 0, third},
+	} {
+		r.Tick(ctx, time.Date(2026, 12, c.day, c.hour, c.minute, 0, 0, jakarta))
+		if s := got(); s != c.want {
+			t.Errorf("Dec %d, %02d:%02d:\n got %s\nwant %s", c.day, c.hour, c.minute, s, c.want)
+		}
+	}
+
+	// b3 switched it off and a3 is inactive; the others of the last turn get it.
+	r.Tick(ctx, time.Date(2026, 12, 14, 9, 0, 0, 0, jakarta))
+	if s := got(); strings.Contains(s, "a3") || strings.Contains(s, "b3") || !strings.Contains(s, "c3 3 15-16") || !strings.Contains(s, "d3 4 15-16") {
+		t.Errorf("last turn: %s", s)
+	}
+	// An import on the day before: only the new person hears of it.
+	before := got()
+	b.now = time.Date(2026, 12, 14, 14, 0, 0, 0, jakarta)
+	b.paste(false, b.row(1, "2026-12-15", "2026-12-16", "a1", "b3", "c3", "d3", ""))
+	r.Tick(ctx, time.Date(2026, 12, 14, 14, 1, 0, 0, jakarta))
+	if s, want := got(), strings.Replace(before, "a1 1 08-10", "a1 1 08-10, a1 1 15-16", 1); s != want {
+		t.Errorf("after a late import:\n got %s\nwant %s", s, want)
+	}
+}

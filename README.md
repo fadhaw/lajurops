@@ -71,10 +71,10 @@ box it lists the tasks you opened recently.
 ### Notifications
 The bell next to the logo (with an unread count, also in the browser tab title) tells you what concerns you:
 being assigned or removed, your task rescheduled, comments and **@mentions** (type `@` in a comment to pick someone),
-a task you wait for being done, your hourly task or runbook step starting soon, a step's daily task due today, the
-Monday Weekly Commitment nudges, and a project whose tasks are all done. You're never notified about your own
-changes, bursts are grouped ("Bob made 3 changes"), and each person chooses which types they get and how early
-reminders come. Notifications are kept for 60 days.
+a task you wait for being done, your hourly task or runbook step starting soon, a step's daily task due today, your
+on-call turn starting tomorrow, the Monday Weekly Commitment nudges, and a project whose tasks are all done.
+You're never notified about your own changes, bursts are grouped ("Bob made 3 changes"), and each person chooses which
+types they get and how early reminders come. Notifications are kept for 60 days.
 
 <img src="docs/media/notifications.gif" alt="Notification bell: an @mention opens the task at the comment, then mark all read" width="900">
 

@@ -11,13 +11,15 @@ import (
 )
 
 // Time-based notifications, made by RunReminders every minute: hourly tasks
-// and runbook steps starting soon, a step's daily task due today, and the
-// Monday Weekly Commitment reminders. Dedupe keys make each one fire once,
+// and runbook steps starting soon, a step's daily task due today, on-call
+// turns starting tomorrow, and the Monday Weekly Commitment reminders. Dedupe keys make each one fire once,
 // even after a restart or with several servers.
 
-// Reminder times in each person's zone (UTC until their browser reports one).
+// Reminder times in each person's zone (UTC until their browser reports one);
+// on-call turns use the bureau's zone, whose midnight is the handover.
 const (
 	stepTaskDueHour   = 9  // a step's daily task due today: from 09:00
+	onCallSoonHour    = 9  // an on-call turn starting tomorrow: from 09:00
 	commitmentHour    = 10 // Monday commitment reminders: from 10:00
 	maxLeadMinutes    = 120
 	reminderRetention = time.Hour
@@ -98,7 +100,7 @@ func (r *Reminders) Resign() {
 
 // Tick makes the reminders due at now (errors are logged).
 func (r *Reminders) Tick(ctx context.Context, now time.Time) {
-	for name, q := range map[string]string{"hourly soon": hourlySoonSQL, "step soon": stepSoonSQL, "step task due": stepTaskDueSQL} {
+	for name, q := range map[string]string{"hourly soon": hourlySoonSQL, "step soon": stepSoonSQL, "step task due": stepTaskDueSQL, "on-call soon": onCallSoonSQL} {
 		if _, err := r.s.db.Exec(ctx, q, now, maxLeadMinutes); err != nil {
 			slog.Error("reminders", "kind", name, "err", err)
 		}
@@ -161,6 +163,25 @@ var stepTaskDueSQL = insertReminder + `
 	      = ($1::timestamptz AT TIME ZONE coalesce(nullif(ns.tz, ''), 'UTC'))::date
 	  AND extract(hour FROM $1::timestamptz AT TIME ZONE coalesce(nullif(ns.tz, ''), 'UTC')) >= ` + strconv.Itoa(stepTaskDueHour) + `
 	  AND NOT ('step_task_due' = ANY (coalesce(ns.disabled, '{}')))` + onConflict
+
+// Everyone whose on-call turn starts tomorrow in the bureau's zone, from
+// 09:00 there. A turn is days in a row in the same place, also over several
+// rows of the spreadsheet, so it starts where the person doesn't have the
+// place the day before. ($2 is unused here.)
+var onCallSoonSQL = insertReminder + `
+	SELECT d.user_id, 'oncall_soon', NULL::uuid,
+	       jsonb_build_object('pic', d.pic, 'start', d.day, 'row', d.turn_start, 'end', (
+	           SELECT min(l.day) FROM oncall_days l
+	           WHERE l.user_id = d.user_id AND l.pic = d.pic AND l.day >= d.day
+	             AND NOT EXISTS (SELECT 1 FROM oncall_days n WHERE n.user_id = l.user_id AND n.pic = l.pic AND n.day = l.day + 1))),
+	       'oncall_soon:' || d.day || ':' || d.pic
+	FROM oncall_settings st
+	JOIN oncall_days d ON d.day = ($1::timestamptz AT TIME ZONE st.tz)::date + 1
+	JOIN users u ON u.id = d.user_id AND u.active AND u.deleted_at IS NULL
+	LEFT JOIN notification_settings ns ON ns.user_id = d.user_id
+	WHERE $2::int > 0 AND extract(hour FROM $1::timestamptz AT TIME ZONE st.tz) >= ` + strconv.Itoa(onCallSoonHour) + `
+	  AND NOT EXISTS (SELECT 1 FROM oncall_days p WHERE p.user_id = d.user_id AND p.pic = d.pic AND p.day = d.day - 1)
+	  AND NOT ('oncall_soon' = ANY (coalesce(ns.disabled, '{}')))` + onConflict
 
 // weekly makes the Monday reminders: from 10:00 local, a person with work
 // this week who hasn't shared a commitment, and one with overdue committed
