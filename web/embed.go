@@ -52,7 +52,7 @@ func Handler() http.Handler {
 // frontend's pages (see the routes in web/src/App.tsx).
 func AppRoute(name string) bool {
 	switch name {
-	case "", "calendar", "reports", "commitments", "admin/users", "index.html":
+	case "", "calendar", "reports", "commitments", "oncall", "oncall/settings", "admin/users", "index.html":
 		return true
 	}
 	parts := strings.Split(name, "/")

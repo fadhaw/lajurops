@@ -1,6 +1,6 @@
 # On-call schedule: system design
 
-**Status:** fifth draft. Nothing is built yet. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
+**Status:** step 1 of the [build order](#build-order) is built; the rest is design. Mockup: [oncall-designs.html](../mockups/oncall-designs.html) (open it in
 a browser; "View as" at the top right switches between an admin and a member).
 
 The whole bureau shares **one** on-call line of five people, called in order from PIC1 to PIC5. LajurOps is where the
@@ -207,8 +207,9 @@ the app without typing it again. Only admins see the button.
   Excel copies dates the way it shows them. Numbers are always read day first; if the spreadsheet shows the month first,
   the turns come out weeks long and the import stops. The end date is the last day on call.
 - **Columns:** the header row is optional. With one, the PIC columns can be in any order.
-- **People:** initials, full names, usernames or email addresses. A first name is enough if only one person has it. For any other
-  name, the dialog asks once who it is and uses the answer for all rows. It never guesses.
+- **People:** initials, full names, usernames or email addresses. A first name is enough if only one person has it, but
+  three capital letters are always read as initials. For any other name, the dialog asks once who it is and uses the
+  answer for all rows. It never guesses.
 - **Empty cells:** an empty PIC5 means the usual person, because merged cells arrive empty when copied. Any other empty
   cell keeps whoever has that place now.
 
@@ -219,7 +220,7 @@ the app without typing it again. Only admins see the button.
 | A date that can't be read, ends before it starts, or covers more than 14 days | A clash with important work |
 | The same day in two rows | Days changed by hand that would be overwritten |
 | One person in two places on the same day | Two people from one team, or someone outside the PIC4 group in PIC4 |
-| A name that isn't matched to a person | Days missing between two rows |
+| A name that isn't matched to a person | Days between two rows that nobody is planned for |
 | | Too few free days between two turns of the same person |
 
 **How it fits the rest**
@@ -365,7 +366,7 @@ only replaces the names on those rows, and the database itself guarantees one pe
 places on the same day. It costs five rows a day, about 1,800 a year.
 
 **Why initials are on the user.** They belong to the person, not to the schedule, and Keycloak doesn't know them. Signing
-in refreshes the name and email from Keycloak but leaves the initials alone.
+in refreshes the name and email from Keycloak but leaves the initials alone. Deleting an account frees them for someone else.
 
 **Why the planned person is kept.** It shows which days differ from the plan, and lets the next plan continue the
 original order.
@@ -386,7 +387,7 @@ page reloads.
 |----------|---------|--------|
 | `GET /api/oncall/days?from=&to=` | The schedule, and which day is "today" in the bureau's time zone | signed in |
 | `GET /api/oncall/clashes?from=&to=` | Turns that clash, with their tasks | admins: all; others: their own |
-| `GET /api/oncall/swaps?turn=&pic=` | Teammates who could take over, best first | admins: any turn; others: their own |
+| `GET /api/oncall/swaps?turn=&pic=&user=` | Teammates who could take over, best first; `user` says whose part of a shared turn | admins: any turn; others: their own |
 | `GET /api/oncall/settings` | Everything on the settings page: the options, teams, member order, PIC4 and PIC5 | signed in |
 | `PUT /api/oncall/settings` | Change them; all or nothing | admin |
 | `POST /api/oncall/plan?dry_run=` | Preview or save a plan for a period | admin |
@@ -398,7 +399,7 @@ The swap list is made on the server, because members may not see each other's ta
 could swap, but not why the others can't.
 
 **The browser reads the pasted text** and matches the names; the server only receives dates and people. It checks them
-again with the same rules, and refuses the import if the schedule changed since the preview. While the
+again with the same rules, and refuses the import if the schedule or the lists in the settings changed since the preview. While the
 schedule is made in Excel, the server refuses every other change to it.
 
 **Notifications** appear under the bell in LajurOps, like all others. The app sends no email or chat messages. When saving
@@ -427,7 +428,7 @@ trying things out.
 - **Phone menu:** the app has no navigation on small screens today. On-call needs it, because people will look up
   their turns on their phones.
 - **Demo data:** a script for local use, not in the repository yet, creates the three teams of 10, 11 and 10 members and
-  the four admins that the mockup shows. It gets a rotation and a few changed days once the tables exist.
+  the four admins that the mockup shows. It also imports three months of on-call for them.
 
 ## Edge cases
 
@@ -448,7 +449,7 @@ Two limits to know about:
 
 ## Build order
 
-1. **Show the schedule.** Initials for users, tables, settings page, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
+1. **Show the schedule** (built). Initials for users, tables, settings page, Paste from Excel, On-Call page with the Schedule and Clashes tabs, notifications, phone
    menu, demo data. This is enough to use the app with the spreadsheet.
 2. **Calendars.** The on-call row and clash marks in all four calendar views, the warning while creating a task, and the
    Month tab with printing.
@@ -477,5 +478,6 @@ incident log, on-call pay, a live link to the spreadsheet, uploading .xlsx files
 - **Tables:** created on a throwaway copy of the demo database and filled with the three-month plan, with a trade, a
   double booking (refused), deleting a workspace in the rotation (refused) and deleting a person. The clash rule finds
   the same number of turns there as in the mockup.
-
-The API and the real screens don't exist yet.
+- **Step 1 as built:** automatic tests for the import rules, clashes, swaps, settings and access rights, and the whole flow in
+  a browser with the demo data, as admin and as member, on a desktop and a phone screen. The app finds the same 11 clashes
+  as a separate database query.

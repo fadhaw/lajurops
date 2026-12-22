@@ -14,6 +14,7 @@ import {
   Loader2,
   LockOpen,
   MessageSquare,
+  PhoneCall,
   Settings,
   Target,
   UserMinus,
@@ -23,6 +24,7 @@ import {
 import { formatSchedule } from '../lib/dates'
 import { useMarkNotificationsRead, useNotificationCount, useNotifications, useNotificationSettings, useSaveNotificationSettings } from '../lib/queries'
 import type { AppNotification, NotificationChange, NotificationSettings, NotificationType, TaskType } from '../lib/types'
+import { formatSpan } from './oncall/schedule'
 import { Popover } from './Popover'
 import { SearchSelect } from './SearchSelect'
 import { useTaskModal } from './TaskModal'
@@ -41,6 +43,7 @@ const STYLE: Record<NotificationType, { icon: LucideIcon; cls: string }> = {
   commitment_unshared: { icon: Target, cls: 'bg-pink-50 text-pink-700' },
   commitment_overdue: { icon: Target, cls: 'bg-red-50 text-red-700' },
   project_ready: { icon: CircleCheck, cls: 'bg-emerald-50 text-emerald-700' },
+  oncall_changed: { icon: PhoneCall, cls: 'bg-blue-50 text-blue-700' },
 }
 
 const B = ({ children }: { children: React.ReactNode }) => <span className="font-medium">{children}</span>
@@ -103,6 +106,10 @@ function describe(n: AppNotification): { text: React.ReactNode; context: string 
       return { text: <>You have <B>{n.data.count} overdue</B> committed task{n.data.count === 1 ? '' : 's'}</>, context: 'Weekly Commitment · from earlier weeks' }
     case 'project_ready':
       return { text: <>All tasks in <B>{t?.title}</B> are done, so it’s ready to close</>, context: `${n.data.total ?? 0} tasks` }
+    case 'oncall_changed': {
+      const { next_start: start, next_end: end, next_pic: pic } = n.data
+      return { text: <><B>{who}</B> changed your on-call days</>, context: start && end && pic ? `Next: ${formatSpan(start, end)}, PIC${pic}` : '' }
+    }
   }
 }
 
@@ -154,7 +161,7 @@ export function NotificationBell() {
         </button>
       )}
     >
-      <div className="flex max-h-[min(70vh,640px)] w-[26rem] flex-col">
+      <div className="flex max-h-[min(70vh,640px)] w-[26rem] max-w-[calc(100vw-1rem)] flex-col">
         {view === 'list' ? <List onClose={() => setOpen(false)} onSettings={() => setView('settings')} /> : <SettingsView onBack={() => setView('list')} />}
       </div>
     </Popover>
@@ -183,6 +190,7 @@ function List({ onClose, onSettings }: { onClose: () => void; onSettings: () => 
     if (!n.read) mark.mutate([n.id])
     onClose()
     if (n.type === 'commitment_unshared' || n.type === 'commitment_overdue') navigate('/commitments')
+    else if (n.type === 'oncall_changed') navigate('/oncall')
     else if (n.task) modal.openTask(n.task.id)
   }
 
@@ -242,7 +250,7 @@ function List({ onClose, onSettings }: { onClose: () => void; onSettings: () => 
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={clsx('block text-[13px] leading-snug text-slate-700', !n.read && 'text-slate-900')}>{d.text}</span>
-                      <span className="mt-0.5 block truncate text-xs text-slate-500">{d.context}</span>
+                      {d.context && <span className="mt-0.5 block truncate text-xs text-slate-500">{d.context}</span>}
                       {n.type === 'changes' && (
                         <>
                           {expanded === n.id && (
@@ -309,6 +317,7 @@ const TYPES: { group: string; rows: { type: NotificationType; label: string; lea
       { type: 'commitment_overdue', label: 'Overdue committed tasks' },
     ],
   },
+  { group: 'On-Call', rows: [{ type: 'oncall_changed', label: 'My on-call days changed' }] },
   { group: 'Projects', rows: [{ type: 'project_ready', label: 'All tasks done, ready to close' }] },
 ]
 const LEADS = [5, 10, 15, 30, 60]
