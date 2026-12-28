@@ -309,6 +309,8 @@ func (s *Store) CreateTask(ctx context.Context, in TaskInput, reporterID string)
 		return Task{}, invalid("invalid priority")
 	case in.Progress < 0 || in.Progress > 100:
 		return Task{}, invalid("progress must be between 0 and 100")
+	case !validDate(in.StartAt) || !validDate(in.EndAt):
+		return Task{}, errDateRange
 	}
 	if in.Type == "project" {
 		if in.ProjectKind == nil || *in.ProjectKind == "" {
@@ -497,6 +499,9 @@ func (s *Store) UpdateTask(ctx context.Context, id string, patch map[string]json
 			var v *time.Time
 			if err := json.Unmarshal(raw, &v); err != nil {
 				return Task{}, invalid(k + " must be an RFC 3339 timestamp or null")
+			}
+			if !validDate(v) {
+				return Task{}, errDateRange
 			}
 			set(k, v)
 		case "estimate_hours", "actual_hours":
@@ -720,6 +725,19 @@ func (s *Store) DeleteTask(ctx context.Context, id string) error {
 	return tx.Commit(ctx)
 }
 
+// Dates are limited to years no plan needs to leave. Further out they break
+// things for everyone who sees the task: a date after the year 9999 can't be
+// written as JSON. The database checks the same range.
+var (
+	minDate      = time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
+	maxDate      = time.Date(2200, 1, 1, 0, 0, 0, 0, time.UTC)
+	errDateRange = invalid("dates must be between the years 1900 and 2199")
+)
+
+func validDate(t *time.Time) bool {
+	return t == nil || (!t.Before(minDate) && t.Before(maxDate))
+}
+
 func mapConstraintErr(err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
@@ -733,6 +751,9 @@ func mapConstraintErr(err error) error {
 			}
 			if pgErr.ConstraintName == "tasks_project_kind_matches_type" {
 				return invalid("only project tasks have a project kind (long or short)")
+			}
+			if strings.HasSuffix(pgErr.ConstraintName, "_dates_in_range") {
+				return errDateRange
 			}
 			return invalid("end must not be before start")
 		case "23503": // foreign_key_violation

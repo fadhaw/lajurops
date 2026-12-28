@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// ExampleServiceSecret is the service client's secret in the example settings.
+const ExampleServiceSecret = "dev-admin-secret-change-me"
+
 // Config holds runtime configuration, read from environment variables.
 type Config struct {
 	Addr        string

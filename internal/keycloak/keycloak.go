@@ -10,7 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -112,11 +112,17 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 
 // do calls {base}/admin/realms/{realm}/{p}, encoding in as JSON and decoding into out.
 func (c *Client) do(ctx context.Context, method, p string, query url.Values, in, out any) (*http.Response, error) {
+	// An id of ".." would address another endpoint; nothing has such an id.
+	for _, seg := range strings.Split(p, "/") {
+		if seg == "" || seg == "." || seg == ".." {
+			return nil, &Error{Status: http.StatusNotFound, Message: "not found"}
+		}
+	}
 	token, err := c.accessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
-	u := c.baseURL + path.Join("/admin/realms", url.PathEscape(c.realm), p)
+	u := c.baseURL + "/admin/realms/" + url.PathEscape(c.realm) + "/" + p
 	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
@@ -141,6 +147,15 @@ func (c *Client) do(ctx context.Context, method, p string, query url.Values, in,
 		return nil, fmt.Errorf("keycloak: %w", err)
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusUnauthorized {
+		// Get a new token next time: this one may predate a change to the
+		// client that would now let it in.
+		c.mu.Lock()
+		if c.token == token {
+			c.token = ""
+		}
+		c.mu.Unlock()
+	}
 	if res.StatusCode >= 300 {
 		return res, readError(res)
 	}
@@ -243,6 +258,13 @@ func (c *Client) ResetPassword(ctx context.Context, id, password string, tempora
 	return err
 }
 
+// LogoutUser ends all of a user's sessions, so they can't get new tokens
+// without signing in again.
+func (c *Client) LogoutUser(ctx context.Context, id string) error {
+	_, err := c.do(ctx, http.MethodPost, "users/"+url.PathEscape(id)+"/logout", nil, nil, nil)
+	return err
+}
+
 func (c *Client) DeleteUser(ctx context.Context, id string) error {
 	_, err := c.do(ctx, http.MethodDelete, "users/"+url.PathEscape(id), nil, nil, nil)
 	return err
@@ -266,6 +288,16 @@ func (c *Client) RoleMemberIDs(ctx context.Context, role string) (map[string]boo
 		ids[u.ID] = true
 	}
 	return ids, nil
+}
+
+// HasRealmRole reports whether a user holds a realm role right now, directly,
+// through a group or through another role.
+func (c *Client) HasRealmRole(ctx context.Context, userID, role string) (bool, error) {
+	var roles []Role
+	if _, err := c.do(ctx, http.MethodGet, "users/"+url.PathEscape(userID)+"/role-mappings/realm/composite", nil, nil, &roles); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(roles, func(r Role) bool { return r.Name == role }), nil
 }
 
 // SetRealmRole grants or revokes a realm role for a user.

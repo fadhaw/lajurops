@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,7 +33,7 @@ func Router(cfg config.Config, st *store.Store, authn *auth.Authenticator, kc *k
 	a := &API{cfg: cfg, store: st, auth: authn, kc: kc}
 
 	r := chi.NewRouter()
-	r.Use(middleware.RealIP, middleware.Recoverer, middleware.Compress(5))
+	r.Use(middleware.RealIP, middleware.Recoverer, middleware.Compress(5), securityHeaders(cfg))
 	// /healthz: the process is up (liveness). /readyz: it can also reach the
 	// database, so a load balancer should send it traffic (readiness).
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -202,15 +203,45 @@ func (a *API) getMe(w http.ResponseWriter, r *http.Request) {
 	respond(w, me{p, roles, create, def}, nil)
 }
 
+// listUsers names everyone, for assigning tasks and showing who did what.
+// Email addresses are for admins (and one's own), and a member who can't see
+// any workspace has nobody to work with, so they only get themselves.
 func (a *API) listUsers(w http.ResponseWriter, r *http.Request) {
+	visible, err := a.visible(r)
+	if err != nil {
+		respond(w, nil, err)
+		return
+	}
 	users, err := a.store.ListUsers(r.Context())
+	if p := auth.From(r.Context()); !p.IsAdmin {
+		out := []store.User{}
+		for _, u := range users {
+			if u.ID != p.ID {
+				if len(visible) == 0 {
+					continue
+				}
+				u.Email = ""
+			}
+			out = append(out, u)
+		}
+		users = out
+	}
 	respond(w, users, err)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	// Encoded before the status is sent, so a value that can't be encoded is
+	// an error and not an empty 200.
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(v); err != nil {
+		slog.Error("encoding a response failed", "err", err)
+		status = http.StatusInternalServerError
+		buf.Reset()
+		buf.WriteString(`{"error":"internal error"}`)
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	w.Write(buf.Bytes())
 }
 
 // respond writes v as JSON, or maps err to an HTTP status.
@@ -254,6 +285,9 @@ func respondStatus(w http.ResponseWriter, status int, v any, err error) {
 		dbUnavailable(w)
 	case errors.Is(err, store.ErrNotFound), isBadUUID(err):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+	case isQueryTimeout(err):
+		slog.Warn("request failed: the database query took too long", "err", err)
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "this took too long; try asking for less", "code": "timeout"})
 	case errors.As(err, &inv):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": inv.Msg})
 	default:
@@ -266,6 +300,12 @@ func respondStatus(w http.ResponseWriter, status int, v any, err error) {
 func isBadUUID(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "22P02"
+}
+
+// isQueryTimeout reports a query stopped by statement_timeout.
+func isQueryTimeout(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "57014"
 }
 
 func decode(r *http.Request, v any) error {

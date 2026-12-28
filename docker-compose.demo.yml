@@ -1,0 +1,13 @@
+# Adds two demo users to a new install, to try LajurOps on your own machine:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+#
+#   alice / alice123  administrator
+#   bob   / bob123    member
+#
+# Everyone knows these passwords: never use this where others can connect.
+# They are created with the realm, so only on the very first start.
+services:
+  keycloak:
+    volumes:
+      - ./deploy/keycloak/demo-users.json:/opt/keycloak/data/import/lajurops-users-0.json:ro

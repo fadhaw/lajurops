@@ -70,9 +70,9 @@ export async function initAuth(): Promise<boolean> {
   const authenticated = await kc.init({ onLoad: 'check-sso', pkceMethod: 'S256', checkLoginIframe: false })
   keycloak = kc
 
-  setTokenProvider(async () => {
+  setTokenProvider(async (renew) => {
     try {
-      await kc.updateToken(30)
+      await kc.updateToken(renew ? -1 : 30)
     } catch {
       // Keycloak down: keep the token we have (it may still be valid) and
       // say what's wrong. Otherwise the session ended (expired or signed out

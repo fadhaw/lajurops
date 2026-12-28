@@ -96,7 +96,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 		t.Fatal("import with a taken key should fail")
 	}
 
-	res, err := st.ImportWorkspaceData(ctx, doc, ImportOptions{Key: newKey, Name: "Restored"})
+	res, err := st.ImportWorkspaceData(ctx, doc, ImportOptions{Key: newKey, Name: "Restored", TrustAuthors: true})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -64,7 +64,7 @@ Press **Ctrl+K** (or the **Search** box in the sidebar) to find any task by titl
 with a typo. Results are grouped into projects, daily and hourly tasks and say where each one lives. Narrow down as you
 type: `@alice` (owner, `@me` for you), `#prod` (environment), `is:open` / `is:done`, `type:daily`, `in:billing`
 (inside a project) and `due:this-week` / `last-week` / `next-week` / `today` / `oct` / `2026-10-08`. With an empty
-box it lists the tasks you opened recently.
+box it lists the tasks you opened recently. A search can be up to 200 characters; the first 10 words count.
 
 <img src="docs/media/search.gif" alt="Search palette: typo-tolerant search, filters like @leo and #staging, filter help, opening a result" width="900">
 
@@ -191,7 +191,7 @@ internal/keycloak/    Keycloak Admin REST API client (user management)
 internal/store/       SQL queries (workspaces, tasks, users, reports)
 internal/db/          pool + embedded SQL migrations
 web/                  React app; web/dist is embedded into the binary
-deploy/keycloak/      realm import (clients + demo users)
+deploy/keycloak/      realm import (clients, first administrator, optional demo users)
 scripts/demo/         seeds a demo instance and records the README media
 ```
 
@@ -201,10 +201,21 @@ Clone the repository (the compose file also starts Keycloak with a ready-made re
 published image:
 
 ```bash
-cp .env.example .env   # optional; set LAJUROPS_VERSION=0.1.0 to pin a release
+cp .env.example .env   # then set LAJUROPS_ADMIN_PASSWORD and the four passwords in it
 docker compose pull app
 docker compose up -d
 ```
+
+Sign in at http://localhost:8080 as **admin** with `LAJUROPS_ADMIN_PASSWORD`; you choose a new password
+right away. Just trying it out? This adds two demo users, **alice** (admin, `alice123`) and **bob**
+(member, `bob123`), to a new install:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+```
+
+Only this machine can connect at first. To let others in, set your own passwords, then
+`LAJUROPS_BIND=0.0.0.0` and `PUBLIC_KEYCLOAK_URL` in `.env`, and see [Production notes](#production-notes).
 
 Or build the image from your checkout instead: `docker compose up -d --build`.
 
@@ -218,10 +229,6 @@ also has single binaries for Linux, macOS and Windows.
 | `keycloak`    | http://localhost:8081 (admin console: `admin` / `KEYCLOAK_ADMIN_PASSWORD`) |
 | `planner-db`  | PostgreSQL for LajurOps (volume `lajurops_planner-db`) |
 | `keycloak-db` | PostgreSQL for Keycloak (volume `lajurops_keycloak-db`) |
-
-The `lajurops` realm is imported with two demo users: **alice** (admin) and **bob** (member).
-Their passwords are in [deploy/keycloak/realm-lajurops.json](deploy/keycloak/realm-lajurops.json).
-Change or remove them before exposing the stack.
 
 > The realm file is imported only when the realm doesn't exist yet. After changing it,
 > recreate Keycloak's database: `docker compose down -v` (this also wipes the LajurOps DB)
@@ -327,14 +334,40 @@ one build works in every environment.
 4. Create a realm role `lajurops-admin` and assign it to your administrators.
 5. For user management, create a confidential client `lajurops-service` with *Service accounts* on
    (standard flow off), and give its service account the `realm-management` client roles
-   `view-users`, `query-users`, `manage-users`, `view-realm`.
+   `view-users`, `query-users`, `manage-users`, `view-realm`. On Keycloak 26.8.2 or later also add the client
+   scope `kc-admin-api` (*Default*) to it.
 6. Run the app with `OIDC_ISSUER=https://<keycloak>/realms/<realm>` and `KEYCLOAK_ADMIN_CLIENT_SECRET=<secret>`.
 
 ### Production notes
 
 - Run Keycloak with `start` (not `start-dev`), TLS, and `KC_HOSTNAME` set to its public URL.
 - Put the app behind TLS; set `PUBLIC_KEYCLOAK_URL` and update the client's redirect URIs.
-- Change every default password in `.env` and the realm file.
+- Set every password in `.env` before the first start. On an existing install, change them where they are
+  kept as well: `ALTER USER` in the two databases, and in Keycloak's console the `admin` user's password and
+  the `lajurops-service` client's secret. Then put the same values in `.env`.
+- Delete the demo users **alice** and **bob** (installs from before v0.7.1 always have them).
+- Turn on *Realm settings → Security defenses → Brute force detection* (new installs have it on).
+
+### Upgrading Keycloak to 26.8
+
+Since v0.7.1 the compose files use Keycloak 26.8 (26.0 gets no security fixes any more). It converts its
+database on the first start, and there is no way back other than a backup, so make one first:
+
+```bash
+docker compose exec keycloak-db pg_dump -U keycloak -Fc -f /tmp/keycloak.dump keycloak
+docker compose cp keycloak-db:/tmp/keycloak.dump keycloak-before-26.8.dump
+```
+
+Keycloak 26.8.2 and later only let a client manage users if it has the `kc-admin-api` client scope. Installs from
+before v0.7.1 need it added once after the upgrade; until then the Users page says "Keycloak refused
+LajurOps's service account":
+
+```bash
+docker compose exec keycloak bash /opt/lajurops/allow-admin-api.sh
+```
+
+Or by hand, also for a Keycloak of your own: *Clients → lajurops-service → Client scopes → Add client scope →
+kc-admin-api → Default*.
 
 ### Running several replicas (high availability)
 
@@ -402,7 +435,7 @@ failed no requests.
 ### Troubleshooting sign-in (401 "invalid token")
 
 If you can sign in but every API call fails with 401, the server rejects Keycloak's token.
-The app shows the reason in a red banner, and the server logs it:
+The app shows a short reason in a red banner; the server log has the details:
 
 ```bash
 docker compose logs app | grep auth:
@@ -414,7 +447,7 @@ At startup the app also checks that it can fetch the signing keys
 | Log says | Fix |
 |----------|-----|
 | `cannot fetch signing keys ... requests go through proxy ...` | A corporate `HTTP_PROXY`/`HTTPS_PROXY` reached the container. Add the Keycloak host (`keycloak` in compose) to `NO_PROXY`. The bundled compose file already does this; check `~/.docker/config.json` or your own overrides |
-| `issuer mismatch: the token was issued by "X" but OIDC_ISSUER is "Y"` | Set `PUBLIC_KEYCLOAK_URL` (compose) or `OIDC_ISSUER` to exactly the Keycloak URL the browser uses (scheme, host and port), then `docker compose up -d` |
+| `issuer mismatch` ... `the token was issued by "X" but OIDC_ISSUER is "Y"` | Set `PUBLIC_KEYCLOAK_URL` (compose) or `OIDC_ISSUER` to exactly the Keycloak URL the browser uses (scheme, host and port), then `docker compose up -d` |
 | `token expired ...` / `issued in the future` | The server's and Keycloak's clocks disagree; enable NTP |
 | `signature does not match any key` | `OIDC_JWKS_URL` points at a different realm or Keycloak than `OIDC_ISSUER` |
 | `token was issued to client "X"` | Set `OIDC_CLIENT_ID` to the client the frontend signs in with |
@@ -445,7 +478,9 @@ The browser must trust the certificate on its own, through the OS or browser cer
 - **Import**: the upload button next to *Workspaces* in the sidebar. Pick/drop a file or enter a URL; a
   preview shows what will be created. A backup is always restored as a **new** workspace (choose a new key
   if the original is taken); task numbers are kept. People are matched **by username**: owners missing from
-  this LajurOps instance are dropped and their comments show as by a deleted user (accounts live in Keycloak).
+  this LajurOps instance are dropped (accounts live in Keycloak). A backup file can be edited, so restored
+  comments are marked **Imported**, and only an **admin's** import links comments, "created by" and ticked
+  runbook steps to other people's accounts; otherwise comments just show the name in the file.
 - **Import from URL** is downloaded by the server. To stop it being used to probe internal services, it
   refuses private/loopback/link-local addresses (e.g. `10.x`, `192.168.x`, `localhost`, cloud metadata) unless
   `IMPORT_ALLOW_PRIVATE_URLS=true`; files are limited to 25 MB.
@@ -464,6 +499,9 @@ A task with several owners counts fully for each of them.
 ## API
 
 All endpoints except `/api/config` and `/healthz` require `Authorization: Bearer <access token>`.
+`401` with `"code": "token_revoked"` means the account changed since the token was issued (disabled, demoted, password
+reset): get a new token and try again. Dates must be in the years 1900–2199. `email` is empty for people other than
+yourself unless you're an admin.
 
 ```
 GET    /api/config                         runtime config for the SPA

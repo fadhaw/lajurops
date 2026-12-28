@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -65,10 +66,10 @@ func New(ctx context.Context, cfg config.Config, st *store.Store, hc *http.Clien
 	}
 	// Verify against the public issuer, but fetch keys from OIDC_JWKS_URL, which
 	// may use an internal hostname (e.g. http://keycloak:8080 inside compose).
-	keys := oidc.NewRemoteKeySet(oidc.ClientContext(ctx, hc), cfg.OIDCJWKSURL)
+	keys := &keySet{url: cfg.OIDCJWKSURL, hc: hc}
 	// Keycloak access tokens carry aud=account by default; the client is
 	// identified by azp instead, which Middleware checks.
-	a.verifier = oidc.NewVerifier(cfg.OIDCIssuer, keys, &oidc.Config{SkipClientIDCheck: true})
+	a.verifier = oidc.NewVerifier(cfg.OIDCIssuer, keys, &oidc.Config{SkipClientIDCheck: true, SupportedSigningAlgs: signingAlgs})
 	slog.Info("auth: OIDC configured", "issuer", cfg.OIDCIssuer, "jwks_url", cfg.OIDCJWKSURL, "client_id", cfg.OIDCClientID, "admin_role", cfg.AdminRole)
 	go a.probe(ctx)
 	return a
@@ -87,6 +88,8 @@ type claims struct {
 
 type tokenClaims struct {
 	claims
+	// Typ is "Bearer" for access tokens, "ID" for ID tokens.
+	Typ         string `json:"typ"`
 	RealmAccess struct {
 		Roles []string `json:"roles"`
 	} `json:"realm_access"`
@@ -96,6 +99,7 @@ func (a *Authenticator) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var c claims
 		var isAdmin bool
+		var issuedAt time.Time // zero without a token (AUTH_DISABLED)
 		if a.disabled {
 			c = claims{Sub: "dev", PreferredUsername: "dev", Name: "Local Developer", Email: "dev@localhost"}
 			isAdmin = a.devAdmin
@@ -103,7 +107,7 @@ func (a *Authenticator) Middleware(next http.Handler) http.Handler {
 		} else {
 			raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if !ok || raw == "" {
-				a.reject(w, r, http.StatusUnauthorized, "missing bearer token", "the request has no Authorization: Bearer header")
+				a.reject(w, r, http.StatusUnauthorized, "missing bearer token", "the request has no Authorization: Bearer header", "")
 				return
 			}
 			tok, err := a.verifier.Verify(r.Context(), raw)
@@ -115,22 +119,30 @@ func (a *Authenticator) Middleware(next http.Handler) http.Handler {
 					// OIDC_JWKS_URL is wrong, which the reason says).
 					status, msg = http.StatusServiceUnavailable, "sign-in service unavailable"
 				}
-				a.reject(w, r, status, msg, a.explain(err, t, parsed),
+				reason, detail := a.explain(err, t, parsed)
+				a.reject(w, r, status, msg, reason, detail,
 					"err", err, "token_iss", t.Iss, "expected_iss", a.issuer, "token_azp", t.Azp, "kid", t.Kid, "alg", t.Alg,
 					"token_exp", unixTime(t.Exp), "server_time", time.Now().UTC().Format(time.RFC3339), "jwks_url", a.jwksURL)
 				return
 			}
 			var tc tokenClaims
 			if err := tok.Claims(&tc); err != nil {
-				a.reject(w, r, http.StatusUnauthorized, "invalid token", "cannot read token claims: "+err.Error())
+				a.reject(w, r, http.StatusUnauthorized, "invalid token", "cannot read the token's claims", err.Error())
 				return
 			}
-			if tc.Azp != "" && tc.Azp != a.clientID {
+			if tc.Azp != a.clientID {
 				a.reject(w, r, http.StatusUnauthorized, "token not issued for this client",
-					fmt.Sprintf("token was issued to client %q but OIDC_CLIENT_ID is %q", tc.Azp, a.clientID))
+					"the token was issued to another client", fmt.Sprintf("token was issued to client %q but OIDC_CLIENT_ID is %q", tc.Azp, a.clientID))
+				return
+			}
+			// An ID token is signed the same way, but it only says who signed
+			// in; it isn't meant to open the API.
+			if !strings.EqualFold(tc.Typ, "Bearer") {
+				a.reject(w, r, http.StatusUnauthorized, "invalid token", "not an access token", fmt.Sprintf("token typ is %q, want Bearer", tc.Typ))
 				return
 			}
 			c = tc.claims
+			issuedAt = tok.IssuedAt
 			isAdmin = slices.Contains(tc.RealmAccess.Roles, a.adminRole)
 			c.admin = isAdmin
 			slog.Debug("auth: token accepted", "sub", c.Sub, "username", c.PreferredUsername, "admin", isAdmin, "path", r.URL.Path)
@@ -139,7 +151,11 @@ func (a *Authenticator) Middleware(next http.Handler) http.Handler {
 			c.PreferredUsername = c.Sub
 		}
 
-		u, err := a.user(r.Context(), c)
+		u, err := a.user(r.Context(), c, issuedAt)
+		if errors.Is(err, store.ErrTokenRevoked) {
+			a.reject(w, r, http.StatusUnauthorized, "token revoked", "the account changed since this token was issued; sign in again", "", "sub", c.Sub)
+			return
+		}
 		if err != nil {
 			slog.Error("upsert user", "err", err)
 			if a.store.IsUnavailable(err) {
@@ -166,14 +182,29 @@ func (a *Authenticator) Forget(sub string) { a.cache.Delete(sub) }
 
 // user maps token claims to a local user row, upserting at most once every
 // few minutes per identity (or immediately when profile claims change).
-func (a *Authenticator) user(ctx context.Context, c claims) (store.User, error) {
+// Revocation is checked on every request: another replica may have recorded
+// it, and a removed admin must not keep their powers for the cache's lifetime.
+func (a *Authenticator) user(ctx context.Context, c claims, issuedAt time.Time) (store.User, error) {
 	if v, ok := a.cache.Load(c.Sub); ok {
 		cu := v.(cachedUser)
 		if cu.claims == c && time.Now().Before(cu.expires) {
-			return cu.user, nil
+			if a.disabled {
+				return cu.user, nil
+			}
+			revoked, err := a.store.TokenRevoked(ctx, c.Sub, issuedAt)
+			if err == nil && revoked {
+				err = store.ErrTokenRevoked
+			}
+			return cu.user, err
 		}
 	}
-	u, err := a.store.UpsertUser(ctx, c.Sub, c.PreferredUsername, c.Email, c.Name)
+	var u store.User
+	var err error
+	if a.disabled {
+		u, err = a.store.UpsertUser(ctx, c.Sub, c.PreferredUsername, c.Email, c.Name)
+	} else {
+		u, err = a.store.SignIn(ctx, c.Sub, c.PreferredUsername, c.Email, c.Name, issuedAt)
+	}
 	if err != nil {
 		return u, err
 	}

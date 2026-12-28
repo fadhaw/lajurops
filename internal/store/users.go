@@ -31,11 +31,27 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	return u, err
 }
 
-// UpsertUser records a Keycloak identity, refreshing profile fields on each login.
+// UpsertUser records a Keycloak identity, refreshing profile fields.
 func (s *Store) UpsertUser(ctx context.Context, sub, username, email, displayName string) (User, error) {
+	return s.upsertUser(ctx, sub, username, email, displayName, nil)
+}
+
+// SignIn is UpsertUser for the bearer of a token issued at issuedAt. A revoked
+// token gets ErrTokenRevoked and changes nothing; any other proves that
+// Keycloak has let the user sign in since, so it makes them active again.
+func (s *Store) SignIn(ctx context.Context, sub, username, email, displayName string, issuedAt time.Time) (User, error) {
+	u, err := s.upsertUser(ctx, sub, username, email, displayName, &issuedAt)
+	if errors.Is(err, ErrNotFound) {
+		return u, ErrTokenRevoked
+	}
+	return u, err
+}
+
+func (s *Store) upsertUser(ctx context.Context, sub, username, email, displayName string, issuedAt *time.Time) (User, error) {
 	return scanUser(s.db.QueryRow(ctx, `
 		INSERT INTO users (keycloak_sub, username, email, display_name)
-		VALUES ($1, $2, $3, $4)
+		SELECT $1::text, $2::text, $3::text, $4::text
+		WHERE NOT EXISTS (SELECT 1 FROM token_revocations WHERE keycloak_sub = $1::text AND revoked_at >= $5::timestamptz)
 		ON CONFLICT (keycloak_sub) DO UPDATE
 		   SET username = EXCLUDED.username,
 		       email = EXCLUDED.email,
@@ -44,12 +60,18 @@ func (s *Store) UpsertUser(ctx context.Context, sub, username, email, displayNam
 		       deleted_at = NULL,
 		       last_seen_at = now()
 		RETURNING `+userCols,
-		sub, username, email, displayName))
+		sub, username, email, displayName, issuedAt))
 }
 
 // SyncUser mirrors a user managed in Keycloak (by its id, which is the token
-// sub) so they can be assigned tasks before their first login.
+// sub) so they can be assigned tasks before their first login. Tokens a
+// disabled user still holds stop working.
 func (s *Store) SyncUser(ctx context.Context, sub, username, email, displayName string, active bool) error {
+	if !active {
+		if err := s.RevokeTokens(ctx, sub); err != nil {
+			return err
+		}
+	}
 	_, err := s.db.Exec(ctx, `
 		INSERT INTO users (keycloak_sub, username, email, display_name, active)
 		VALUES ($1, $2, $3, $4, $5)
@@ -63,8 +85,12 @@ func (s *Store) SyncUser(ctx context.Context, sub, username, email, displayName 
 	return err
 }
 
-// MarkDeleted flags a user that was deleted in Keycloak, keeping their history.
+// MarkDeleted flags a user that was deleted in Keycloak, keeping their
+// history. Their tokens stop working.
 func (s *Store) MarkDeleted(ctx context.Context, sub string) error {
+	if err := s.RevokeTokens(ctx, sub); err != nil {
+		return err
+	}
 	_, err := s.db.Exec(ctx, `UPDATE users SET active = false, deleted_at = coalesce(deleted_at, now()) WHERE keycloak_sub = $1`, sub)
 	return err
 }
@@ -92,8 +118,12 @@ func (s *Store) SyncAll(ctx context.Context, users []KeycloakUser) (SyncResult, 
 	defer tx.Rollback(ctx)
 
 	subs := make([]string, 0, len(users))
+	var revoked []string // disabled or gone from Keycloak
 	for _, u := range users {
 		subs = append(subs, u.Sub)
+		if !u.Enabled {
+			revoked = append(revoked, u.Sub)
+		}
 		var wasDeleted bool
 		err := tx.QueryRow(ctx, `
 			INSERT INTO users (keycloak_sub, username, email, display_name, active)
@@ -117,20 +147,24 @@ func (s *Store) SyncAll(ctx context.Context, users []KeycloakUser) (SyncResult, 
 	rows, err := tx.Query(ctx, `
 		UPDATE users SET active = false, deleted_at = now()
 		WHERE deleted_at IS NULL AND NOT (keycloak_sub = ANY($1))
-		RETURNING username`, subs)
+		RETURNING username, keycloak_sub`, subs)
 	if err != nil {
 		return res, err
 	}
 	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
+		var name, sub string
+		if err := rows.Scan(&name, &sub); err != nil {
 			rows.Close()
 			return res, err
 		}
 		res.MarkedDeleted = append(res.MarkedDeleted, name)
+		revoked = append(revoked, sub)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
+		return res, err
+	}
+	if err := revokeTokens(ctx, tx, revoked); err != nil {
 		return res, err
 	}
 	return res, tx.Commit(ctx)

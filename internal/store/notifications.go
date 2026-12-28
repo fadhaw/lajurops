@@ -3,11 +3,15 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Notification types (the bell). People never get notified about their
@@ -266,6 +270,9 @@ var (
 	markdownRe = regexp.MustCompile("[*_`>#~\\[\\]]+|\\]\\([^)]*\\)")
 )
 
+// maxMentions is how many people one comment can notify by @mention.
+const maxMentions = 50
+
 // MentionedUsernames lists the usernames @mentioned in a comment (outside
 // code), lowercased, once each.
 func MentionedUsernames(body string) []string {
@@ -310,15 +317,19 @@ func (s *Store) NotifyComment(ctx context.Context, c Comment, canSee func(userID
 	text := excerpt(c.Body)
 	var mentioned []string
 	if names := MentionedUsernames(c.Body); len(names) > 0 {
-		rows, err := s.db.Query(ctx, `SELECT id::text FROM users WHERE lower(username) = ANY($1) AND active AND deleted_at IS NULL`, names)
-		if err == nil {
-			for rows.Next() {
-				var id string
-				if rows.Scan(&id) == nil && canSee(id, ws) {
-					mentioned = append(mentioned, id)
-				}
+		var found []string
+		// Read into memory first: canSee queries the database itself, and
+		// holding one connection while waiting for another lets a few
+		// comments at once use up the pool.
+		err := s.db.QueryRow(ctx, `SELECT coalesce(array_agg(id::text), '{}') FROM users WHERE lower(username) = ANY($1) AND active AND deleted_at IS NULL`,
+			names[:min(len(names), maxMentions)]).Scan(&found)
+		if err != nil {
+			slog.Error("notification: mentions", "err", err)
+		}
+		for _, id := range found {
+			if canSee(id, ws) {
+				mentioned = append(mentioned, id)
 			}
-			rows.Close()
 		}
 	}
 	s.notify(ctx, notice{users: mentioned, typ: NotifyMention, taskID: c.TaskID, actorID: actor,
@@ -435,6 +446,14 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, userID string, ns 
 	if _, err := loadTZ(ns.TZ); err != nil {
 		return err
 	}
+	if ns.TZ != "" {
+		// Reminders use the zone in SQL, so Postgres has to know it too.
+		if _, err := s.db.Exec(ctx, `SELECT now() AT TIME ZONE $1::text`, ns.TZ); isUnknownTZ(err) {
+			return invalid("unknown time zone " + strconv.Quote(ns.TZ))
+		} else if err != nil {
+			return err
+		}
+	}
 	if ns.Disabled == nil {
 		ns.Disabled = []string{}
 	}
@@ -444,6 +463,12 @@ func (s *Store) SaveNotificationSettings(ctx context.Context, userID string, ns 
 		    step_lead = EXCLUDED.step_lead, tz = EXCLUDED.tz, updated_at = now()`,
 		userID, ns.Disabled, ns.HourlyLead, ns.StepLead, ns.TZ)
 	return err
+}
+
+// isUnknownTZ reports Postgres refusing a time zone name.
+func isUnknownTZ(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "22023"
 }
 
 // RememberTimeZone records the time zone a person's browser reports, for
@@ -456,6 +481,7 @@ func (s *Store) RememberTimeZone(ctx context.Context, userID, tz string) {
 		return
 	}
 	_, _ = s.db.Exec(ctx, `
-		INSERT INTO notification_settings (user_id, tz) VALUES ($1, $2)
+		INSERT INTO notification_settings (user_id, tz)
+		SELECT $1::uuid, $2::text WHERE (now() AT TIME ZONE $2::text) IS NOT NULL -- fails if Postgres doesn't know the zone
 		ON CONFLICT (user_id) DO UPDATE SET tz = EXCLUDED.tz WHERE notification_settings.tz <> EXCLUDED.tz`, userID, tz)
 }

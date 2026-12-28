@@ -138,11 +138,14 @@ type ExportDependency struct {
 }
 
 type ExportComment struct {
-	Task      string    `json:"task"`
-	Author    *string   `json:"author"`
-	Body      string    `json:"body"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Task   string  `json:"task"`
+	Author *string `json:"author"`
+	// AuthorName is set without Author: the name a comment that was itself
+	// imported is shown with.
+	AuthorName string    `json:"author_name,omitempty"`
+	Body       string    `json:"body"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 // ExportWorkspaceData collects everything in a workspace into a backup document.
@@ -246,7 +249,8 @@ func (s *Store) ExportWorkspaceData(ctx context.Context, id, exportedBy string) 
 	rows.Close()
 
 	rows, err = s.db.Query(ctx, `
-		SELECT c.task_id::text, c.author_id::text, c.body, c.created_at, c.updated_at
+		SELECT c.task_id::text, c.author_id::text, CASE WHEN c.author_id IS NULL THEN c.imported_author ELSE '' END,
+		       c.body, c.created_at, c.updated_at
 		FROM task_comments c JOIN tasks t ON t.id = c.task_id
 		WHERE t.workspace_id = $1 ORDER BY c.created_at`, id)
 	if err != nil {
@@ -254,7 +258,7 @@ func (s *Store) ExportWorkspaceData(ctx context.Context, id, exportedBy string) 
 	}
 	for rows.Next() {
 		var c ExportComment
-		if err := rows.Scan(&c.Task, &c.Author, &c.Body, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err := rows.Scan(&c.Task, &c.Author, &c.AuthorName, &c.Body, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			rows.Close()
 			return doc, err
 		}
@@ -290,7 +294,12 @@ func (s *Store) ExportWorkspaceData(ctx context.Context, id, exportedBy string) 
 type ImportOptions struct {
 	Key, Name  string // override the workspace key/name from the backup
 	ImporterID string
-	DryRun     bool // validate and count, then roll back
+	// TrustAuthors keeps the backup's word on who wrote comments, created
+	// tasks and ticked runbook steps. Only for admins: the file can be edited
+	// to say anything. Otherwise only what the importer did stays theirs, and
+	// comments show the name in the file, marked as imported.
+	TrustAuthors bool
+	DryRun       bool // validate and count, then roll back
 }
 
 type ImportResult struct {
@@ -309,7 +318,7 @@ type ImportResult struct {
 	RunbookSteps     int `json:"runbook_steps"`
 	RunbookTemplates int `json:"runbook_templates"`
 	// UnknownUsers are people in the backup who don't exist in this planner;
-	// their assignments are dropped and their comments lose the author.
+	// their assignments are dropped and their comments only show their name.
 	UnknownUsers []string `json:"unknown_users"`
 }
 
@@ -363,9 +372,9 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 
 	// --- people: match by username ---
 	userByRef := map[string]string{} // backup ref -> local user id
-	usernames := map[string]string{} // backup ref -> username
+	names := map[string]string{}     // backup ref -> name to show
 	for _, u := range doc.Users {
-		usernames[u.Ref] = u.Username
+		names[u.Ref] = orDefault(strings.TrimSpace(u.DisplayName), u.Username)
 		var id string
 		err := tx.QueryRow(ctx, `SELECT id::text FROM users WHERE lower(username) = lower($1) AND deleted_at IS NULL`, u.Username).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -384,6 +393,16 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 			return &id
 		}
 		return nil
+	}
+
+	// mapAuthor is mapUser for who did something, as opposed to who a task is
+	// assigned to.
+	mapAuthor := func(ref *string) *string {
+		id := mapUser(ref)
+		if id != nil && !opt.TrustAuthors && *id != opt.ImporterID {
+			return nil
+		}
+		return id
 	}
 
 	// --- tasks: validate, then insert parents before children ---
@@ -508,6 +527,9 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 			return res, bad("task %q has progress outside 0-100", t.Title)
 		case t.StartAt != nil && t.EndAt != nil && t.EndAt.Before(*t.StartAt):
 			return res, bad("task %q ends before it starts", t.Title)
+		case !validDate(t.StartAt) || !validDate(t.EndAt) || !validDate(t.CompletedAt) ||
+			!(t.CreatedAt.IsZero() || validDate(&t.CreatedAt)) || !(t.UpdatedAt.IsZero() || validDate(&t.UpdatedAt)):
+			return res, bad("task %q: %s", t.Title, errDateRange.Error())
 		}
 		if t.Type == "project" {
 			if t.ProjectKind == nil || !projectKinds[*t.ProjectKind] {
@@ -556,7 +578,7 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 		tk.kind = append(tk.kind, t.ProjectKind)
 		tk.status = append(tk.status, t.Status)
 		tk.prio = append(tk.prio, t.Priority)
-		tk.reporter = append(tk.reporter, mapUser(t.Reporter))
+		tk.reporter = append(tk.reporter, mapAuthor(t.Reporter))
 		tk.start = append(tk.start, t.StartAt)
 		tk.end = append(tk.end, t.EndAt)
 		tk.estimate = append(tk.estimate, t.EstimateHours)
@@ -606,7 +628,7 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 	// --- environments (per project) and which tasks use them ---
 	envID := map[string]string{}
 	envProject := map[string]string{} // env ref -> project ref
-	names := map[string]bool{}
+	envNamed := map[string]bool{}
 	var envIDs, envProjects, envNames, envColors []string
 	var envPositions []int32
 	for _, e := range doc.Environments {
@@ -616,10 +638,10 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 		}
 		e.Name = strings.TrimSpace(e.Name)
 		k := e.Project + "\x00" + strings.ToLower(e.Name)
-		if e.Name == "" || len(e.Name) > 40 || names[k] {
+		if e.Name == "" || len(e.Name) > 40 || envNamed[k] {
 			return res, bad("environment names must be 1-40 characters and unique per project (%q)", e.Name)
 		}
-		names[k] = true
+		envNamed[k] = true
 		if !validColor(e.Color) {
 			e.Color = "slate"
 		}
@@ -711,7 +733,7 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 	res.Dependencies = int(tag.RowsAffected())
 
 	// --- comments ---
-	var cTask, cBody []string
+	var cTask, cBody, cName []string
 	var cAuthor []*string
 	var cCreated, cUpdated []time.Time
 	for _, c := range doc.Comments {
@@ -730,21 +752,32 @@ func (s *Store) ImportWorkspaceData(ctx context.Context, doc ExportDoc, opt Impo
 		if updated.IsZero() {
 			updated = created
 		}
+		if !validDate(&created) || !validDate(&updated) {
+			return res, bad("a comment's date is out of range: %s", errDateRange.Error())
+		}
+		name := c.AuthorName
+		if c.Author != nil {
+			name = names[*c.Author]
+		}
+		if r := []rune(name); len(r) > 100 {
+			name = string(r[:100])
+		}
 		cTask = append(cTask, id)
-		cAuthor = append(cAuthor, mapUser(c.Author))
+		cName = append(cName, name)
+		cAuthor = append(cAuthor, mapAuthor(c.Author))
 		cBody = append(cBody, body)
 		cCreated = append(cCreated, created)
 		cUpdated = append(cUpdated, updated)
 		res.Comments++
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO task_comments (task_id, author_id, body, created_at, updated_at)
-		SELECT t::uuid, a::uuid, b, c, u FROM unnest($1::text[], $2::text[], $3::text[], $4::timestamptz[], $5::timestamptz[]) AS x(t, a, b, c, u)`,
-		cTask, cAuthor, cBody, cCreated, cUpdated); err != nil {
+		INSERT INTO task_comments (task_id, author_id, body, created_at, updated_at, imported, imported_author)
+		SELECT t::uuid, a::uuid, b, c, u, true, n FROM unnest($1::text[], $2::text[], $3::text[], $4::timestamptz[], $5::timestamptz[], $6::text[]) AS x(t, a, b, c, u, n)`,
+		cTask, cAuthor, cBody, cCreated, cUpdated, cName); err != nil {
 		return res, err
 	}
 
-	if err := importRunbooks(ctx, tx, wsID, doc, taskID, mapUser, &res); err != nil {
+	if err := importRunbooks(ctx, tx, wsID, doc, taskID, mapAuthor, &res); err != nil {
 		return res, err
 	}
 
@@ -839,7 +872,7 @@ func (s *Store) exportRunbooks(ctx context.Context, wsID string, doc *ExportDoc,
 // importRunbooks restores runbook sections, steps (re-linked to their
 // restored daily tasks) and templates into the new workspace wsID.
 func importRunbooks(ctx context.Context, tx pgx.Tx, wsID string, doc ExportDoc, taskID map[string]string,
-	mapUser func(*string) *string, res *ImportResult) error {
+	mapAuthor func(*string) *string, res *ImportResult) error {
 	sectionID := map[string]string{}
 	var secIDs, secTasks, secNames, secNotes []string
 	var secPos []int32
@@ -890,6 +923,8 @@ func importRunbooks(ctx context.Context, tx pgx.Tx, wsID string, doc ExportDoc, 
 			return bad("the notes of runbook step %q are too long", title)
 		case st.DurationMinutes != nil && (*st.DurationMinutes < 1 || *st.DurationMinutes > 10080):
 			return bad("runbook step %q has a duration outside 1-10080 minutes", title)
+		case !validDate(st.StartAt) || !validDate(st.DoneAt):
+			return bad("runbook step %q: %s", title, errDateRange.Error())
 		}
 		var linked *string
 		if st.LinkedTask != nil {
@@ -915,7 +950,7 @@ func importRunbooks(ctx context.Context, tx pgx.Tx, wsID string, doc ExportDoc, 
 		stDur = append(stDur, dur)
 		stDone = append(stDone, st.Done)
 		stDoneAt = append(stDoneAt, doneAt)
-		stDoneBy = append(stDoneBy, mapUser(st.DoneBy))
+		stDoneBy = append(stDoneBy, mapAuthor(st.DoneBy))
 		stPos = append(stPos, int32(st.Position))
 		stLinked = append(stLinked, linked)
 		res.RunbookSteps++

@@ -18,7 +18,9 @@ import (
 )
 
 // adminOnly rejects callers without the admin realm role, and reports when
-// the Keycloak Admin API is not configured.
+// the Keycloak Admin API is not configured. A token keeps the roles it was
+// issued with until it expires, so Keycloak is asked as well: an account
+// disabled or demoted there can't manage users with an old token.
 func (a *API) adminOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !auth.From(r.Context()).IsAdmin {
@@ -31,8 +33,34 @@ func (a *API) adminOnly(next http.Handler) http.Handler {
 			})
 			return
 		}
+		ok, err := a.isAdminNow(r.Context(), auth.From(r.Context()).Sub)
+		if err != nil {
+			respondKC(w, err)
+			return
+		}
+		if !ok {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "requires the " + a.cfg.AdminRole + " role"})
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// isAdminNow asks Keycloak whether the account exists, is enabled and holds
+// the admin role.
+func (a *API) isAdminNow(ctx context.Context, sub string) (bool, error) {
+	u, err := a.kc.GetUser(ctx, sub)
+	if err == nil && u.Enabled {
+		var admin bool
+		if admin, err = a.kc.HasRealmRole(ctx, sub, a.cfg.AdminRole); err == nil {
+			return admin, nil
+		}
+	}
+	var ke *keycloak.Error
+	if errors.As(err, &ke) && ke.Status == http.StatusNotFound {
+		return false, nil
+	}
+	return false, err
 }
 
 type adminUser struct {
@@ -184,11 +212,24 @@ func (a *API) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if in.Password != "" && len(in.Password) < 8 {
+		respond(w, nil, store.InvalidError{Msg: "password must be at least 8 characters"})
+		return
+	}
+
 	u, err := a.kc.GetUser(ctx, id)
 	if err != nil {
 		respondKC(w, err)
 		return
 	}
+	demote := false
+	if in.IsAdmin != nil && !*in.IsAdmin {
+		if demote, err = a.kc.HasRealmRole(ctx, id, a.cfg.AdminRole); err != nil {
+			respondKC(w, err)
+			return
+		}
+	}
+	disable := in.Enabled != nil && !*in.Enabled
 	if in.Email != nil {
 		u.Email = strings.TrimSpace(*in.Email)
 	}
@@ -201,27 +242,49 @@ func (a *API) adminUpdateUser(w http.ResponseWriter, r *http.Request) {
 	if in.Enabled != nil {
 		u.Enabled = *in.Enabled
 	}
-	if err := a.kc.UpdateUser(ctx, u); err != nil {
-		respondKC(w, err)
+	// Taking something away also revokes the tokens the user holds, right
+	// after each change and even when Keycloak reports an error (it may have
+	// applied the change); one revoked for nothing is simply renewed.
+	if err := a.revokeAfter(ctx, id, disable, a.kc.UpdateUser(ctx, u)); err != nil {
+		respondAny(w, err)
 		return
 	}
 	if in.IsAdmin != nil {
-		if err := a.kc.SetRealmRole(ctx, id, a.cfg.AdminRole, *in.IsAdmin); err != nil {
-			respondKC(w, err)
+		if err := a.revokeAfter(ctx, id, demote, a.kc.SetRealmRole(ctx, id, a.cfg.AdminRole, *in.IsAdmin)); err != nil {
+			respondAny(w, err)
 			return
 		}
 	}
 	if in.Password != "" {
-		if len(in.Password) < 8 {
-			respond(w, nil, store.InvalidError{Msg: "password must be at least 8 characters"})
+		if err := a.revokeAfter(ctx, id, true, a.kc.ResetPassword(ctx, id, in.Password, in.TemporaryPassword)); err != nil {
+			respondAny(w, err)
 			return
 		}
-		if err := a.kc.ResetPassword(ctx, id, in.Password, in.TemporaryPassword); err != nil {
-			respondKC(w, err)
+	}
+	// Whoever knew the old password (or used the account before it was
+	// disabled) must not carry on with an open session.
+	if in.Password != "" || disable {
+		if err := a.kc.LogoutUser(ctx, id); err != nil {
+			slog.Error("ending a user's sessions failed", "user", u.Username, "err", err)
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "the change was saved, but ending the user's open sessions failed; save again to retry"})
 			return
 		}
 	}
 	a.respondAdminUser(w, r, id, http.StatusOK)
+}
+
+// revokeAfter revokes a user's tokens when revoke is set, whatever came of the
+// change in Keycloak (err), and returns the first error.
+func (a *API) revokeAfter(ctx context.Context, sub string, revoke bool, err error) error {
+	if revoke {
+		// Even if the caller has gone away: the change was made.
+		rerr := a.store.RevokeTokens(context.WithoutCancel(ctx), sub)
+		a.auth.Forget(sub)
+		if err == nil {
+			err = rerr
+		}
+	}
+	return err
 }
 
 func (a *API) adminDeleteUser(w http.ResponseWriter, r *http.Request) {
@@ -231,8 +294,8 @@ func (a *API) adminDeleteUser(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, store.InvalidError{Msg: "you cannot delete yourself"})
 		return
 	}
-	if err := a.kc.DeleteUser(ctx, id); err != nil {
-		respondKC(w, err)
+	if err := a.revokeAfter(ctx, id, true, a.kc.DeleteUser(ctx, id)); err != nil {
+		respondAny(w, err)
 		return
 	}
 	// Keep the local row so past assignments and reports stay intact; it
@@ -261,7 +324,6 @@ func (a *API) respondAdminUser(w http.ResponseWriter, r *http.Request, id string
 	writeJSON(w, status, toAdminUser(u, admins))
 }
 
-// respondKC maps Keycloak errors to API responses.
 // respondAny maps Keycloak errors with respondKC and anything else with respond.
 func respondAny(w http.ResponseWriter, err error) {
 	var ke *keycloak.Error
@@ -272,6 +334,7 @@ func respondAny(w http.ResponseWriter, err error) {
 	respond(w, nil, err)
 }
 
+// respondKC maps Keycloak errors to API responses.
 func respondKC(w http.ResponseWriter, err error) {
 	var ke *keycloak.Error
 	if errors.As(err, &ke) {
@@ -283,6 +346,12 @@ func respondKC(w http.ResponseWriter, err error) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 			return
 		}
+	}
+	if ke != nil && (ke.Status == http.StatusUnauthorized || ke.Status == http.StatusForbidden) {
+		slog.Error("Keycloak refused the service account", "err", err,
+			"hint", "check KEYCLOAK_ADMIN_CLIENT_SECRET and the service account's roles; since Keycloak 26.8.2 the client also needs the kc-admin-api client scope (see README, Upgrading Keycloak)")
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Keycloak refused LajurOps's service account; the server log and the README (Upgrading Keycloak) say what to check"})
+		return
 	}
 	slog.Error("keycloak admin call failed", "err", err)
 	writeJSON(w, http.StatusBadGateway, map[string]string{"error": "identity provider request failed"})

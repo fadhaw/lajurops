@@ -34,7 +34,7 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0
+    image: quay.io/keycloak/keycloak:26.8.4
     restart: unless-stopped
     # start-dev + realm import for a ready-to-use local setup.
     # For production use `start` with TLS and a real hostname (see README).
@@ -48,13 +48,23 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
       # The URL browsers use; it also becomes the token issuer.
       KC_HOSTNAME: ${PUBLIC_KEYCLOAK_URL:-http://localhost:8081}
+      # start-dev only listens inside the container unless told otherwise.
+      KC_HTTP_HOST: 0.0.0.0
       KC_HEALTH_ENABLED: "true"
       # Substituted into the realm import (client secret of lajurops-service).
       LAJUROPS_SERVICE_CLIENT_SECRET: ${LAJUROPS_SERVICE_CLIENT_SECRET:-dev-admin-secret-change-me}
+      # The first LajurOps administrator, created with the realm (so only on
+      # the very first start); they choose a new password when they sign in.
+      LAJUROPS_ADMIN_USER: ${LAJUROPS_ADMIN_USER:-admin}
+      LAJUROPS_ADMIN_PASSWORD: ${LAJUROPS_ADMIN_PASSWORD}
     ports:
-      - "8081:8080"
+      # Only this machine can connect, unless LAJUROPS_BIND says otherwise.
+      # Set your own passwords in .env before opening it to a network.
+      - "${LAJUROPS_BIND:-127.0.0.1}:${KEYCLOAK_PORT:-8081}:8080"
     volumes:
-      - ./deploy/keycloak/realm-lajurops.json:/opt/keycloak/data/import/realm-lajurops.json:ro
+      # The names matter: demo users come from a second file (docker-compose.demo.yml).
+      - ./deploy/keycloak/realm-lajurops.json:/opt/keycloak/data/import/lajurops-realm.json:ro
+      - ./deploy/keycloak/allow-admin-api.sh:/opt/lajurops/allow-admin-api.sh:ro
     depends_on:
       keycloak-db:
         condition: service_healthy
@@ -94,7 +104,7 @@ services:
       NO_PROXY: keycloak,planner-db,localhost,127.0.0.1
       no_proxy: keycloak,planner-db,localhost,127.0.0.1
     ports:
-      - "8080:8080"
+      - "${LAJUROPS_BIND:-127.0.0.1}:${LAJUROPS_PORT:-8080}:8080"
     depends_on:
       planner-db:
         condition: service_healthy
