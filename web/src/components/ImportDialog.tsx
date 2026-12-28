@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { format } from 'date-fns'
 import { AlertTriangle, FileJson, Link2, Loader2, Upload, X } from 'lucide-react'
-import { fetchBackupFromUrl, importWorkspace, queryClient } from '../lib/queries'
+import { fetchBackupFromUrl, importWorkspace, queryClient, useMe } from '../lib/queries'
 import type { ImportResult, WorkspaceBackup } from '../lib/types'
 import { Button, Field, inputCls } from './ui'
 
@@ -153,6 +153,7 @@ function Preview({ doc, origin, onBack, onDone }: { doc: WorkspaceBackup; origin
   const [checking, setChecking] = useState(false)
   const [importing, setImporting] = useState(false)
   const navigate = useNavigate()
+  const isAdmin = useMe().data?.is_admin
 
   // Dry-run whenever the key/name change, to validate and count.
   useEffect(() => {
@@ -261,9 +262,14 @@ function Preview({ doc, origin, onBack, onDone }: { doc: WorkspaceBackup; origin
         <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <AlertTriangle size={14} className="mt-px shrink-0" />
           <span>
-            Not in this LajurOps instance: <b>{preview.unknown_users.join(', ')}</b>. Their assignments will be dropped and their comments will show as by a deleted user.
+            Not in this LajurOps instance: <b>{preview.unknown_users.join(', ')}</b>. Their assignments will be dropped; their comments keep their name, marked as imported.
           </span>
         </div>
+      )}
+      {preview && preview.comments > 0 && isAdmin === false && (
+        <p className="text-xs text-slate-500">
+          Other people’s comments will show the name in the backup, marked as imported. To link them to their accounts, ask an administrator to import it.
+        </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
 

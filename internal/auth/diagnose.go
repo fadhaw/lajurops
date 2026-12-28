@@ -16,8 +16,9 @@ import (
 )
 
 // Diagnostics for rejected tokens. A misconfigured deployment rejects every
-// request, so the reason has to be obvious from the logs (and the 401 body)
-// without turning on debug logging.
+// request, so the reason has to be obvious from the logs without turning on
+// debug logging. The caller, who isn't signed in, only gets a short reason:
+// addresses, proxies and library errors stay in the log.
 
 // peekedToken holds claims read from a token WITHOUT verifying it. Only ever
 // use it to explain a rejection, never to make an authorization decision.
@@ -59,29 +60,30 @@ func keysUnavailable(err error) bool {
 	return strings.Contains(msg, "fetching keys") || strings.Contains(msg, "get keys")
 }
 
-// explain turns a verification error into an actionable reason.
-func (a *Authenticator) explain(err error, t peekedToken, ok bool) string {
+// explain turns a verification error into a short reason for the caller and
+// an actionable detail for the log.
+func (a *Authenticator) explain(err error, t peekedToken, ok bool) (reason, detail string) {
 	msg := err.Error()
 	now := time.Now()
 	switch {
 	case !ok:
-		return "the bearer token is not a JWT"
+		return "the bearer token is not a JWT", ""
 	case t.Iss != a.issuer:
-		return fmt.Sprintf("issuer mismatch: the token was issued by %q but OIDC_ISSUER is %q. "+
+		return "issuer mismatch", fmt.Sprintf("the token was issued by %q but OIDC_ISSUER is %q. "+
 			"Set PUBLIC_KEYCLOAK_URL (compose) or OIDC_ISSUER to the exact Keycloak URL the browser uses", t.Iss, a.issuer)
 	case t.Exp != 0 && now.After(time.Unix(t.Exp, 0)):
-		return fmt.Sprintf("token expired at %s but the server clock says %s; if the token is fresh, the server and Keycloak clocks disagree",
+		return "token expired", fmt.Sprintf("token expired at %s but the server clock says %s; if the token is fresh, the server and Keycloak clocks disagree",
 			time.Unix(t.Exp, 0).UTC().Format(time.RFC3339), now.UTC().Format(time.RFC3339))
 	case t.Iat != 0 && time.Unix(t.Iat, 0).After(now.Add(time.Minute)):
-		return fmt.Sprintf("token issued in the future (iat %s, server time %s): the server and Keycloak clocks disagree",
+		return "token issued in the future", fmt.Sprintf("token issued in the future (iat %s, server time %s): the server and Keycloak clocks disagree",
 			time.Unix(t.Iat, 0).UTC().Format(time.RFC3339), now.UTC().Format(time.RFC3339))
 	case keysUnavailable(err):
-		return fmt.Sprintf("cannot fetch signing keys from OIDC_JWKS_URL %s%s%s: %s", a.jwksURL, proxyHint(a.jwksURL), tlsHint(msg), msg)
+		return "cannot fetch signing keys", fmt.Sprintf("cannot fetch signing keys from OIDC_JWKS_URL %s%s%s: %s", a.jwksURL, proxyHint(a.jwksURL), tlsHint(msg), msg)
 	case strings.Contains(msg, "failed to verify signature"):
-		return fmt.Sprintf("signature does not match any key at OIDC_JWKS_URL %s (token kid %q); check it points at the same realm as OIDC_ISSUER: %s",
+		return "signature does not match", fmt.Sprintf("signature does not match any key at OIDC_JWKS_URL %s (token kid %q); check it points at the same realm as OIDC_ISSUER: %s",
 			a.jwksURL, t.Kid, msg)
 	}
-	return msg
+	return "the token could not be verified", msg
 }
 
 // proxyHint reports the HTTP proxy Go will use for url, if any. Container
@@ -129,17 +131,20 @@ func (l *rejectLog) level(key string) slog.Level {
 	return slog.LevelWarn
 }
 
-func (a *Authenticator) reject(w http.ResponseWriter, r *http.Request, status int, msg, reason string, attrs ...any) {
-	attrs = append([]any{"reason", reason, "method", r.Method, "path", r.URL.Path, "remote", r.RemoteAddr}, attrs...)
-	// Throttle by the reason's category (the text before the first colon),
-	// so details like timestamps don't make every rejection "new".
-	key, _, _ := strings.Cut(reason, ":")
-	slog.Log(r.Context(), a.rejects.level(msg+"|"+key), "auth: "+msg, attrs...)
+// reject answers with msg and reason (both safe to show anyone), and logs them
+// with detail. Neither may contain anything from the request: they also key
+// the log throttle, which must not grow with what callers send.
+func (a *Authenticator) reject(w http.ResponseWriter, r *http.Request, status int, msg, reason, detail string, attrs ...any) {
+	attrs = append([]any{"reason", reason, "detail", detail, "method", r.Method, "path", r.URL.Path, "remote", r.RemoteAddr}, attrs...)
+	slog.Log(r.Context(), a.rejects.level(msg+"|"+reason), "auth: "+msg, attrs...)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	body := map[string]string{"error": msg, "reason": reason}
-	if status == http.StatusServiceUnavailable {
+	switch {
+	case status == http.StatusServiceUnavailable:
 		body["code"] = "auth_unavailable"
+	case msg == "token revoked":
+		body["code"] = "token_revoked" // the app gets a new token and tries again
 	}
 	json.NewEncoder(w).Encode(body)
 }

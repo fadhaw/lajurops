@@ -28,6 +28,11 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	if _, ok := cfg.ConnConfig.RuntimeParams["jit"]; !ok {
 		cfg.ConnConfig.RuntimeParams["jit"] = "off"
 	}
+	// No request should keep a connection busy for long; together a few of
+	// them would take the app down. A setting in the DSN still wins.
+	if _, ok := cfg.ConnConfig.RuntimeParams["statement_timeout"]; !ok {
+		cfg.ConnConfig.RuntimeParams["statement_timeout"] = "30000"
+	}
 	// Don't wait forever for a database that doesn't answer (connect_timeout
 	// in the DSN still wins).
 	if cfg.ConnConfig.ConnectTimeout == 0 {
@@ -65,6 +70,12 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	defer conn.Release()
+	// Migrating a big table, or waiting for the replica that does, may take
+	// longer than a request is allowed to.
+	if _, err := conn.Exec(ctx, `SET statement_timeout = 0`); err != nil {
+		return err
+	}
+	defer conn.Exec(context.WithoutCancel(ctx), `RESET statement_timeout`)
 	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, migrateLock); err != nil {
 		return fmt.Errorf("waiting for the migration lock: %w", err)
 	}

@@ -99,7 +99,17 @@ func (r *Reminders) Resign() {
 // Tick makes the reminders due at now (errors are logged).
 func (r *Reminders) Tick(ctx context.Context, now time.Time) {
 	for name, q := range map[string]string{"hourly soon": hourlySoonSQL, "step soon": stepSoonSQL, "step task due": stepTaskDueSQL} {
-		if _, err := r.s.db.Exec(ctx, q, now, maxLeadMinutes); err != nil {
+		_, err := r.s.db.Exec(ctx, q, now, maxLeadMinutes)
+		if isUnknownTZ(err) {
+			// A saved zone this Postgres doesn't know (they are checked when
+			// saved, but its list can change with an upgrade) would stop the
+			// reminders of everyone: forget it and try again.
+			slog.Warn("reminders: clearing time zones Postgres doesn't know", "err", err)
+			if _, err = r.s.db.Exec(ctx, `UPDATE notification_settings SET tz = '' WHERE tz <> '' AND tz NOT IN (SELECT name FROM pg_timezone_names)`); err == nil {
+				_, err = r.s.db.Exec(ctx, q, now, maxLeadMinutes)
+			}
+		}
+		if err != nil {
 			slog.Error("reminders", "kind", name, "err", err)
 		}
 	}

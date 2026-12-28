@@ -106,3 +106,53 @@ func TestBadSecret(t *testing.T) {
 		t.Fatalf("expected unauthorized error, got %v", err)
 	}
 }
+
+// After Keycloak refuses a token, the next call gets a new one.
+func TestRefusedTokenIsDropped(t *testing.T) {
+	allowed, tokens := false, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			tokens++
+			json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 300})
+		} else if !allowed {
+			w.WriteHeader(http.StatusUnauthorized)
+		} else {
+			w.Write([]byte("1"))
+		}
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "r", "admin-client", "s3cret", http.DefaultClient)
+	if _, err := c.CountUsers(context.Background(), ""); err == nil {
+		t.Fatal("want an error")
+	}
+	allowed = true
+	if n, err := c.CountUsers(context.Background(), ""); err != nil || n != 1 || tokens != 2 {
+		t.Errorf("CountUsers = %d, %v after %d tokens", n, err, tokens)
+	}
+}
+
+// An id of ".." must not reach the endpoint above it.
+func TestIDsCantLeaveTheirPath(t *testing.T) {
+	var hits []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 300})
+			return
+		}
+		hits = append(hits, r.URL.EscapedPath())
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "r", "admin-client", "s3cret", http.DefaultClient)
+	for _, id := range []string{"..", ".", ""} {
+		var ke *Error
+		if err := c.DeleteUser(context.Background(), id); !errors.As(err, &ke) || ke.Status != http.StatusNotFound {
+			t.Errorf("DeleteUser(%q) = %v, want not found", id, err)
+		}
+	}
+	if len(hits) != 0 {
+		t.Errorf("requests reached Keycloak: %v", hits)
+	}
+	if err := c.DeleteUser(context.Background(), "a/../b"); err != nil || len(hits) != 1 || hits[0] != "/admin/realms/r/users/a%2F..%2Fb" {
+		t.Errorf("an id with slashes: %v, %v", hits, err)
+	}
+}

@@ -83,7 +83,7 @@ export function MultiUserPicker({ value, onChange, placeholder = 'Unassigned' }:
                 <span className="min-w-0 flex-1 truncate">
                   {userName(u)} {u.id === me?.id && <span className="text-xs text-slate-400">(you)</span>}
                 </span>
-                <span className="truncate text-xs text-slate-400">{u.email}</span>
+                <span className="truncate text-xs text-slate-400">{u.email || `@${u.username}`}</span>
               </li>
             )
           })}

@@ -41,8 +41,13 @@ func TestExplain(t *testing.T) {
 		if !ok || tok.Kid != "k1" {
 			t.Fatalf("%s: peek failed: %+v", c.name, tok)
 		}
-		if got := a.explain(errors.New(c.err), tok, ok); !strings.Contains(got, c.want) {
+		reason, detail := a.explain(errors.New(c.err), tok, ok)
+		if got := reason + ": " + detail; !strings.Contains(got, c.want) {
 			t.Errorf("%s: explain = %q, want it to contain %q", c.name, got, c.want)
+		}
+		// The reason goes to callers who aren't signed in.
+		if strings.Contains(reason, "http") || strings.Contains(reason, "keycloak") {
+			t.Errorf("%s: reason %q gives away an address", c.name, reason)
 		}
 	}
 	if _, ok := peek("not-a-jwt"); ok {

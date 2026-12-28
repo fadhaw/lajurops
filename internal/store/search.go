@@ -52,6 +52,13 @@ type SearchResults struct {
 	More bool `json:"more"`
 }
 
+// Limits on a search: every word is compared with every visible title.
+const (
+	maxSearchLen   = 200
+	maxSearchWords = 10
+	searchTimeout  = "5s"
+)
+
 // SearchQuery is one search. WorkspaceIDs limits it (nil means all); Me
 // resolves "@me"; TZ places due: periods in the user's time zone.
 type SearchQuery struct {
@@ -167,6 +174,8 @@ func parseSearch(text string, now time.Time, loc *time.Location) parsedSearch {
 			p.words = append(p.words, low)
 		}
 	}
+	// The first words are plenty to find a task.
+	p.words = p.words[:min(len(p.words), maxSearchWords)]
 	// One word like "APP-12" or "12" can be a task key.
 	if len(p.words) == 1 {
 		if m := taskNumberRe.FindStringSubmatch(p.words[0]); m != nil {
@@ -233,6 +242,9 @@ func scanResults(ctx context.Context, db querier, q string, args ...any) ([]Sear
 // then titles containing every word, then similar titles; open work before
 // done, then the tasks closest to today.
 func (s *Store) Search(ctx context.Context, sq SearchQuery) (SearchResults, error) {
+	if len([]rune(sq.Text)) > maxSearchLen {
+		return SearchResults{}, invalid(fmt.Sprintf("search for at most %d characters", maxSearchLen))
+	}
 	loc, err := loadTZ(sq.TZ)
 	if err != nil {
 		return SearchResults{}, err
@@ -346,6 +358,9 @@ func (s *Store) Search(ctx context.Context, sq SearchQuery) (SearchResults, erro
 		return res, err
 	}
 	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout = '`+searchTimeout+`'`); err != nil {
+		return res, err
+	}
 	if trgm {
 		if _, err := tx.Exec(ctx, `SET LOCAL pg_trgm.word_similarity_threshold = 0.45`); err != nil {
 			return res, err

@@ -18,15 +18,20 @@ type Comment struct {
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// Imported comments come from a backup file. ImportedAuthor is who the
+	// file says wrote it; AuthorID is only set when that can be relied on
+	// (see ImportOptions.TrustAuthors).
+	Imported       bool   `json:"imported"`
+	ImportedAuthor string `json:"imported_author"`
 }
 
 const maxCommentLen = 20000
 
-const commentCols = `id::text, task_id::text, author_id::text, body, created_at, updated_at`
+const commentCols = `id::text, task_id::text, author_id::text, body, created_at, updated_at, imported, imported_author`
 
 func scanComment(row pgx.Row) (Comment, error) {
 	var c Comment
-	err := row.Scan(&c.ID, &c.TaskID, &c.AuthorID, &c.Body, &c.CreatedAt, &c.UpdatedAt)
+	err := row.Scan(&c.ID, &c.TaskID, &c.AuthorID, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Imported, &c.ImportedAuthor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
 	}

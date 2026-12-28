@@ -80,11 +80,20 @@ func run() error {
 		_, realm, _ := cfg.KeycloakURLAndRealm()
 		kc = keycloak.New(cfg.KeycloakAdminURL, realm, cfg.KeycloakAdminClientID, cfg.KeycloakAdminClientSecret, kcHTTP)
 	}
+	if cfg.KeycloakAdminClientSecret == config.ExampleServiceSecret {
+		slog.Warn("KEYCLOAK_ADMIN_CLIENT_SECRET is the public example value: anyone who can reach Keycloak can manage its users; " +
+			"set a new secret on the client in Keycloak and in the app's settings")
+	}
 	var draining atomic.Bool
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           api.Router(cfg, st, auth.New(ctx, cfg, st, kcHTTP), kc, web.Handler(), &draining),
 		ReadHeaderTimeout: 10 * time.Second,
+		// Slow or idle clients can't hold connections open. Long enough for a
+		// 25 MB backup over a slow line, and for "import from URL" (60 s).
+		ReadTimeout:  2 * time.Minute,
+		WriteTimeout: 3 * time.Minute,
+		IdleTimeout:  2 * time.Minute,
 	}
 
 	// On SIGTERM: report not ready, optionally keep serving while the load

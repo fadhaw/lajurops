@@ -190,6 +190,9 @@ export interface Comment {
   body: string
   created_at: string
   updated_at: string
+  /** Restored from a backup file, which names imported_author as its author. */
+  imported: boolean
+  imported_author: string
 }
 
 export interface TaskDetail extends Task {

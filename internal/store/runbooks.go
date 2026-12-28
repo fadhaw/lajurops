@@ -228,6 +228,9 @@ func parseOptTime(raw json.RawMessage) (*time.Time, error) {
 	if err := json.Unmarshal(raw, &t); err != nil {
 		return nil, invalid("start_at must be an RFC 3339 timestamp or null")
 	}
+	if !validDate(&t) {
+		return nil, errDateRange
+	}
 	return &t, nil
 }
 
@@ -574,7 +577,8 @@ func loadTZ(tz string) (*time.Location, error) {
 		return time.UTC, nil
 	}
 	loc, err := time.LoadLocation(tz)
-	if err != nil {
+	// "Local" is Go's name for the server's own zone, not a real one.
+	if err != nil || tz == "Local" {
 		return nil, invalid("unknown time zone " + strconv.Quote(tz))
 	}
 	return loc, nil

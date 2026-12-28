@@ -5,6 +5,12 @@
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
   "accessTokenLifespan": 900,
   "ssoSessionIdleTimeout": 28800,
   "clients": [
@@ -41,45 +47,39 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email",
+        "kc-admin-api"
+      ]
     }
   ],
   "users": [
     {
-      "username": "alice",
-      "email": "alice@example.com",
-      "firstName": "Alice",
-      "lastName": "Anderson",
+      "username": "${LAJUROPS_ADMIN_USER}",
+      "requiredActions": [
+        "UPDATE_PASSWORD"
+      ],
+      "firstName": "LajurOps",
+      "lastName": "Admin",
+      "email": "admin@example.com",
       "enabled": true,
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "alice123",
-          "temporary": false
+          "value": "${LAJUROPS_ADMIN_PASSWORD}",
+          "temporary": true
         }
       ],
       "realmRoles": [
         "default-roles-lajurops",
         "lajurops-admin"
-      ]
-    },
-    {
-      "username": "bob",
-      "email": "bob@example.com",
-      "firstName": "Bob",
-      "lastName": "Brown",
-      "enabled": true,
-      "emailVerified": true,
-      "credentials": [
-        {
-          "type": "password",
-          "value": "bob123",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "default-roles-lajurops"
       ]
     },
     {

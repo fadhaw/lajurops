@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"syscall"
@@ -30,12 +32,21 @@ func (a *API) exportWorkspace(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, err)
 		return
 	}
+	if !auth.From(r.Context()).IsAdmin {
+		// Import matches people by username; addresses are for admins.
+		for i := range doc.Users {
+			doc.Users[i].Email = ""
+		}
+	}
+	body, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		respond(w, nil, err)
+		return
+	}
 	name := fmt.Sprintf("%s-%s.json", doc.Workspace.Key, doc.ExportedAt.Format("2006-01-02"))
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	enc.Encode(doc)
+	w.Write(append(body, '\n'))
 }
 
 // importWorkspace restores a backup (the request body) as a new workspace.
@@ -52,10 +63,11 @@ func (a *API) importWorkspace(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	res, err := a.store.ImportWorkspaceData(r.Context(), doc, store.ImportOptions{
-		Key:        q.Get("key"),
-		Name:       q.Get("name"),
-		ImporterID: auth.UserFrom(r.Context()).ID,
-		DryRun:     q.Get("dry_run") == "true",
+		Key:          q.Get("key"),
+		Name:         q.Get("name"),
+		ImporterID:   auth.UserFrom(r.Context()).ID,
+		TrustAuthors: auth.From(r.Context()).IsAdmin,
+		DryRun:       q.Get("dry_run") == "true",
 	})
 	status := http.StatusCreated
 	if res.DryRun {
@@ -93,7 +105,9 @@ func (a *API) fetchBackup(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("Accept", "application/json")
 	res, err := backupClient(a.cfg.ImportAllowPrivateURLs).Do(req)
 	if err != nil {
-		msg := "could not download the backup: " + err.Error()
+		// The error names resolvers and addresses inside the network: log only.
+		slog.Warn("import from URL failed", "host", u.Host, "err", err)
+		msg := "could not download the backup: the address doesn't exist, didn't answer in time, or refused the connection"
 		if errors.Is(err, errPrivateAddress) {
 			msg = "this URL points to a private or internal address, which is blocked (set IMPORT_ALLOW_PRIVATE_URLS=true to allow it)"
 		}
@@ -107,7 +121,8 @@ func (a *API) fetchBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxBackupBytes+1))
 	if err != nil {
-		respond(w, nil, store.InvalidError{Msg: "could not download the backup: " + err.Error()})
+		slog.Warn("import from URL failed", "host", u.Host, "err", err)
+		respond(w, nil, store.InvalidError{Msg: "could not download the backup: the connection was cut off"})
 		return
 	}
 	if len(body) > maxBackupBytes {
@@ -139,9 +154,8 @@ func backupClient(allowPrivate bool) *http.Client {
 			if err != nil {
 				return err
 			}
-			ip := net.ParseIP(host)
-			if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-				ip.IsUnspecified() || ip.IsMulticast() || isSharedAddress(ip) {
+			ip, err := netip.ParseAddr(host)
+			if err != nil || !isPublicAddress(ip) {
 				return errPrivateAddress
 			}
 			return nil
@@ -167,8 +181,44 @@ func backupClient(allowPrivate bool) *http.Client {
 	}
 }
 
-// isSharedAddress reports carrier-grade NAT space (100.64.0.0/10).
-func isSharedAddress(ip net.IP) bool {
-	v4 := ip.To4()
-	return v4 != nil && v4[0] == 100 && v4[1]&0xC0 == 64
+// internalRanges are addresses that aren't on the public internet, or that
+// reach an IPv4 address through a translator, beyond those netip knows about.
+var internalRanges = func() []netip.Prefix {
+	var out []netip.Prefix
+	for _, p := range []string{
+		"0.0.0.0/8",       // this network
+		"100.64.0.0/10",   // carrier-grade NAT
+		"192.0.0.0/24",    // protocol assignments
+		"192.0.2.0/24",    // documentation
+		"192.88.99.0/24",  // 6to4 relays
+		"198.18.0.0/15",   // benchmarking
+		"198.51.100.0/24", // documentation
+		"203.0.113.0/24",  // documentation
+		"240.0.0.0/4",     // reserved, broadcast
+		"::/96",           // IPv4-compatible
+		"64:ff9b::/96",    // NAT64
+		"64:ff9b:1::/48",  // NAT64, local use
+		"100::/64",        // discard
+		"2001::/23",       // protocol assignments, Teredo
+		"2001:db8::/32",   // documentation
+		"2002::/16",       // 6to4
+		"fec0::/10",       // site-local (old)
+	} {
+		out = append(out, netip.MustParsePrefix(p))
+	}
+	return out
+}()
+
+// isPublicAddress reports whether ip is an ordinary public address.
+func isPublicAddress(ip netip.Addr) bool {
+	ip = ip.Unmap().WithZone("")
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return false // also loopback, link-local (cloud metadata), multicast
+	}
+	for _, p := range internalRanges {
+		if p.Contains(ip) {
+			return false
+		}
+	}
+	return true
 }

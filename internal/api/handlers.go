@@ -330,6 +330,11 @@ func (a *API) workloadReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := a.store.WorkloadReport(r.Context(), from, to, scope)
+	if !auth.From(r.Context()).IsAdmin {
+		for i := range rows {
+			rows[i].Email = "" // see listUsers
+		}
+	}
 	respond(w, rows, err)
 }
 

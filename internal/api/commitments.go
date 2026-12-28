@@ -33,8 +33,12 @@ func (a *API) listCommitments(w http.ResponseWriter, r *http.Request) {
 	// Slim tasks: a big team's full task data runs to megabytes.
 	list, err := a.store.Commitments(r.Context(), week, scope, "", true)
 	out := make([]store.CommitmentBrief, len(list))
+	admin := auth.From(r.Context()).IsAdmin
 	for i, c := range list {
 		out[i] = c.Brief()
+		if !admin {
+			out[i].Email = "" // see listUsers
+		}
 	}
 	respond(w, out, err)
 }

@@ -29,7 +29,8 @@ export function connectionRestored() {
   lost = null
 }
 
-type TokenProvider = () => Promise<string | undefined>
+/** Gives the access token; renew asks for a new one even if it hasn't expired. */
+type TokenProvider = (renew?: boolean) => Promise<string | undefined>
 let tokenProvider: TokenProvider | null = null
 
 export function setTokenProvider(fn: TokenProvider) {
@@ -47,24 +48,31 @@ export async function api<T>(
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v))
   }
 
-  const headers: Record<string, string> = {}
-  const token = await tokenProvider?.()
-  if (token) headers.Authorization = `Bearer ${token}`
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
-
-  let res: Response
-  try {
-    res = await fetch(url, {
-      method: opts.method ?? 'GET',
-      headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    })
-  } catch {
-    // No answer at all: the server is down or the network is.
-    connectionLost('server')
-    throw new ApiError('Can’t reach the LajurOps server', 0)
+  const send = async (renew: boolean) => {
+    const headers: Record<string, string> = {}
+    const token = await tokenProvider?.(renew)
+    if (token) headers.Authorization = `Bearer ${token}`
+    if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+    let res: Response
+    try {
+      res = await fetch(url, {
+        method: opts.method ?? 'GET',
+        headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      })
+    } catch {
+      // No answer at all: the server is down or the network is.
+      connectionLost('server')
+      throw new ApiError('Can’t reach the LajurOps server', 0)
+    }
+    const data = await res.json().catch(() => undefined)
+    return { res, data }
   }
-  const data = await res.json().catch(() => null)
+  let { res, data } = await send(false)
+  // The account changed (say, its role) since our token was issued. Get one
+  // that reflects that and try again; nothing was done the first time. If the
+  // account can't sign in any more, renewing goes to the sign-in screen.
+  if (res.status === 401 && data?.code === 'token_revoked' && tokenProvider) ({ res, data } = await send(true))
   if (!res.ok) {
     const err = new ApiError(data?.error ?? res.statusText, res.status, data?.reason)
     if (res.status === 503 && data?.code === 'database_unavailable') connectionLost('database')
@@ -81,5 +89,7 @@ export async function api<T>(
     }
     throw err
   }
+  // Every answer is JSON; views must not mistake a broken one for "no data".
+  if (data === undefined) throw new ApiError('The server sent an unreadable answer', res.status)
   return data as T
 }

@@ -83,7 +83,19 @@ function CommentItem({ comment: c, taskId }: { comment: Comment; taskId: string 
       <Avatar user={author} size="md" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2 text-sm">
-          <span className="font-medium text-slate-800">{author ? userName(author) : 'Deleted user'}</span>
+          <span className="font-medium text-slate-800">{author ? userName(author) : c.imported_author || 'Deleted user'}</span>
+          {c.imported && (
+            <span
+              className="rounded bg-slate-200 px-1 py-px text-[10px] font-semibold text-slate-600 uppercase"
+              title={
+                author
+                  ? 'Restored from a backup'
+                  : 'Restored from a backup file. The name and date are what the file says; LajurOps can’t confirm them.'
+              }
+            >
+              Imported
+            </span>
+          )}
           <time className="text-xs text-slate-400" title={format(new Date(c.created_at), 'PPpp')}>
             {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
           </time>
