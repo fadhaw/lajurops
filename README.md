@@ -425,7 +425,7 @@ update script: it starts the new version next to the old one, waits until each n
 stops the old ones (which finish their requests first):
 
 ```bash
-LAJUROPS_VERSION=0.7.0 deploy/rolling-update.sh
+LAJUROPS_VERSION=0.7.1 deploy/rolling-update.sh
 ```
 
 This makes the app tier highly available on one Docker host; Postgres and Keycloak still run as single
